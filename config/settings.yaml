@@ -445,6 +445,13 @@ http:
                                  # however long, so it read about a third of what 60 s pauses read; Workday's 429s are
                                  # Cloudflare challenges (cf-mitigated: challenge), not a limit that waiting clears
       pauses: 3                  # a request is given up after this many pauses
+    bytedance:                   # ByteDance's hiring system: TikTok (lifeattiktok.com) and ByteDance's own site
+      hosts: [lifeattiktok.com, jobs.bytedance.com]
+      browser: true              # every request through the run's Chrome, careers pages and robots.txt included: both
+                                 # answered scripts when added (2026-12-01), and the user chose Chrome for them anyway
+      per_second: 2              # its own pace, so it never waits on Workday's turns or its 429 pauses
+      pause_on_429: [60]
+      pauses: 3
 
 paths:
   db: data/internwatch.db
