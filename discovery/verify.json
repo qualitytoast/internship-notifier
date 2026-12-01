@@ -463,6 +463,14 @@
   "duration": 6.1,
   "requests": 1
  },
+ "bytedance": {
+  "jobs": 1309,
+  "students": 202,
+  "matched": 98,
+  "at": "2026-12-01T21:40:50Z",
+  "duration": 7.1,
+  "requests": 1
+ },
  "c3-ai": {
   "jobs": 94,
   "students": 5,
@@ -2933,6 +2941,14 @@
   "matched": 0,
   "at": "2026-10-20T15:09:47Z",
   "duration": 0.1,
+  "requests": 1
+ },
+ "tiktok": {
+  "jobs": 3391,
+  "students": 599,
+  "matched": 238,
+  "at": "2026-12-01T21:40:49Z",
+  "duration": 5.0,
   "requests": 1
  },
  "toast": {

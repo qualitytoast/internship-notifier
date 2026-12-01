@@ -4311,3 +4311,23 @@ companies:
     match_urls: [avature.sandisk.com]
   verified: {page_total: null}
   round: added
+- key: tiktok
+  name: TikTok
+  category: big-tech
+  careers_url: ['https://lifeattiktok.com/']
+  checker: lifeattiktok
+  settings:
+    site: tiktok
+    match_urls: [lifeattiktok.com/search/]
+  verified: {page_total: 3391}
+  round: added
+- key: bytedance
+  name: ByteDance
+  category: big-tech
+  careers_url: ['https://joinbytedance.com/']
+  checker: lifeattiktok
+  settings:
+    site: bytedance
+    match_urls: [jobs.bytedance.com/en/position/, joinbytedance.com/search/]
+  verified: {page_total: 1309}
+  round: added

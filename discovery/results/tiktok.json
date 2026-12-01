@@ -1,0 +1,26 @@
+{
+  "key": "tiktok",
+  "name": "TikTok",
+  "careers_url": "https://lifeattiktok.com/",
+  "hiring_system": "lifeattiktok (ByteDance's own system; the careers page's HTML names no job system, so the moved? check can't see a move there: new job site?, zero, drop, board quiet and possible miss would)",
+  "checker": "lifeattiktok",
+  "status": "verified",
+  "blocked_reason": "",
+  "fallback": "",
+  "checked_at": "2026-12-01",
+  "source": "added",
+  "round": "added",
+  "settings": {
+    "site": "tiktok",
+    "match_urls": [
+      "lifeattiktok.com/search/"
+    ]
+  },
+  "feed": "POST https://api.lifeattiktok.com/api/v1/public/supplier/search/job/posts (the whole list in one answer, through Chrome)",
+  "feed_total": 3391,
+  "page_total": 3391,
+  "page_total_how": "lifeattiktok.com/search rendered in Chrome shows '3,391 open roles' (2026-12-01 15:37); the reader read 3,391 at 15:38",
+  "intern_total": 598,
+  "robots": "lifeattiktok.com/robots.txt and api.lifeattiktok.com/robots.txt checked before every request",
+  "notes": ""
+}

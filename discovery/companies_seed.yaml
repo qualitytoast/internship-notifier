@@ -434,3 +434,5 @@ companies:
   - {key: qorvo, name: "Qorvo", category: semiconductors, source: added, round: added, urls: ["https://careers.qorvo.com/"]}
   - {key: adp, name: "ADP", category: software, source: added, round: added, urls: ["https://jobs.adp.com/"]}
   - {key: sandisk, name: "Sandisk", category: semiconductors, source: added, round: added, urls: ["https://www.sandisk.com/careers/jobs-at-sandisk", "https://www.sandisk.com/company/careers"]}
+  - {key: tiktok, name: "TikTok", category: big-tech, source: added, round: added, urls: ["https://lifeattiktok.com/"]}
+  - {key: bytedance, name: "ByteDance", category: big-tech, source: added, round: added, urls: ["https://joinbytedance.com/"]}

@@ -1,7 +1,7 @@
 # InternWatch
 
-Watches 433 companies' careers sites (432 polled; Wayfair blocked: its site refuses automated clients; 235 of them
-added in November 2026 and checked in the added round, see Internals) through their
+Watches 435 companies' careers sites (434 polled; Wayfair blocked: its site refuses automated clients; 237 of them
+added in November and December 2026 and checked in the added round, see Internals) through their
 hiring systems' official feeds and emails new internships that pass `config/filters.yaml`. Python 3.12+,
 httpx, SQLite. Per-company checkers and evidence: COVERAGE.md. Freshman/sophomore programs: UNDERCLASSMEN.md.
 Rules for changing things: CLAUDE.md.
@@ -257,6 +257,11 @@ Rules for changing things: CLAUDE.md.
     Stanley's pages, at robots.txt's 10 s), job_sitemap {sitemap, job_url, job_page} (a site whose sitemap is its only
     list a script may read, titles from the addresses: Sandisk, whose new student roles' pages give title, place and
     date; ADP), servicenow {host, portal, page, widget} (Best Buy's portal: one call lists every job)
+  - added 2026-12-01: lifeattiktok {site: tiktok | bytedance} (ByteDance's own hiring system: TikTok's
+    lifeattiktok.com and ByteDance's joinbytedance.com). The whole list is one answer of up to 5,000 postings
+    (TikTok's 3,391, ByteDance's 1,309): paging it in 200s lost postings, since postings sharing a sort key come
+    back in any order. A longer list is paged, read again until one walk is clean (a steady count, no posting
+    twice), up to 3 walks, else the poll fails. Read through Chrome (host group `bytedance`).
   - multi {sources, dedupe, dedupe_titles, twin_ids}: later sources' ids are prefixed with `<checker>:`;
     dedupe_titles skips a later source's role whose title matches an earlier source's apart from case and
     punctuation (two roles one source lists under the same title are both kept);
@@ -324,7 +329,9 @@ Rules for changing things: CLAUDE.md.
     2026-11-17 showed longer pauses only read less. Each pause is logged with the 429's headers, the start of its body
     and the requests sent since the last pause. Workday answered 429 to most of its sites on 2026-11-16 and 17, at any
     pace (3 a second from Nov 16): every 429 a Cloudflare challenge (`cf-mitigated: challenge`) to our script.
-  - A host group marked `browser: true` (Workday's, since 2026-11-17) is read through one real Google Chrome per run
+  - A host group marked `browser: true` (Workday's, since 2026-11-17; `bytedance` since 2026-12-01: lifeattiktok.com,
+    jobs.bytedance.com and joinbytedance.com, at 2 a second, chosen though they answered scripts) is read through one
+    real Google Chrome per run
     (chrome_session.py). The request is built exactly as httpx would send it and sent with fetch() from a Chrome tab
     on its site; the answer (status, final URL, headers, body bytes) becomes the same Resp. Chrome is given every
     header httpx would send but the ones it sets itself (`CHROME_SETS`: User-Agent, Accept-Encoding, Host, Connection,

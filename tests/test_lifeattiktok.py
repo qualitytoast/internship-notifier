@@ -217,3 +217,51 @@ def test_a_changed_answer_is_a_shape_error(answer):
 def test_a_posting_without_id_or_title_is_a_shape_error(small_pages):
     with pytest.raises(ShapeError):
         tt.LifeAtTikTok().fetch(Site([*L0[:3], {"id": "", "title": "x"}]), {"site": "bytedance"})
+
+
+# TikTok and ByteDance list some of the same postings (V6) -----------------------------------------------------------
+
+def test_a_posting_on_both_sites_is_stored_and_emailed_under_each_company(make_cfg, monkeypatch):
+    """10 posting ids were on both sites on 2026-12-01. Accepted by the user: each company stores it and emails it once,
+    so it reaches the user twice."""
+    from internwatch.db import DB
+    from internwatch.runner import RunOptions, Runner
+
+    from conftest import FakeChecker, company, job
+
+    cfg = make_cfg([company("tiktok", name="TikTok", category="big-tech", round="added"),
+                    company("bytedance", name="ByteDance", category="big-tech", round="added")])
+    base = [job("7700000000000000001", "Senior Software Engineer", location="San Jose, California, United States of America")]
+    shared = job("7700000000000000002", "Software Engineer Intern (AI Agent) - 2027 Start",
+                 location="San Jose, California, United States of America")
+    db = DB(cfg.settings.path("db"))
+    r = Runner(cfg, db=db, checker_fn=FakeChecker({"tiktok": [base, base + [shared]], "bytedance": [base, base + [shared]]}))
+    monkeypatch.setattr(Runner, "online", lambda self: True)
+    opts = RunOptions(crosscheck=False, send=False, scheduled_mail=False, force=True)
+    r.run(opts)
+    s = r.run(opts)
+    assert s.new_matches == 2
+    assert db.job("tiktok", shared.id)["matched"] and db.job("bytedance", shared.id)["matched"]
+    new = [e for e in db.q("SELECT * FROM emails ORDER BY id") if e["kind"] == "new"]
+    assert len(new) == 1 and "ByteDance (1)" in new[0]["subject"] and "TikTok (1)" in new[0]["subject"]
+
+
+@pytest.mark.parametrize("name, url, owner", [
+    ("TikTok", "https://lifeattiktok.com/search/7712474541516687621", "tiktok"),
+    ("🔥 TikTok", "https://lifeattiktok.com/search/7712474541516687621", "tiktok"),
+    ("ByteDance", "https://jobs.bytedance.com/en/position/7678450462765254965/detail", "bytedance"),
+    ("🔥 ByteDance", "https://joinbytedance.com/search/7678450462765254965", "bytedance"),
+    # a row crossing over goes to the company its link belongs to: the link outranks the name
+    ("TikTok", "https://joinbytedance.com/search/7678450462765254965", "bytedance"),
+    ("ByteDance", "https://lifeattiktok.com/search/7712474541516687621", "tiktok"),
+    # Trackr's search links carry no posting: the name decides
+    ("TikTok", "https://lifeattiktok.com/search?recruitment_id_list=202%2C301&keyword=", "tiktok"),
+    ("TikTok Shop", "https://example.com/x", None),
+])
+def test_simplify_rows_go_to_the_company_by_link_then_name(name, url, owner):
+    from internwatch import config as configmod
+    from internwatch.crosscheck import CompanyIndex, Row
+
+    cfg = configmod.load(REPO)
+    idx = CompanyIndex(cfg.companies)
+    assert idx.match(Row("simplify", "k", name, "Software Engineer Intern", "San Jose, CA", url, "", "")) == owner

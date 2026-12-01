@@ -113,14 +113,14 @@ rows are yours.
 
 ## No dedicated program found
 
-These 358 companies have no freshman/sophomore program in any source above. Their regular internships still
+These 360 companies have no freshman/sophomore program in any source above. Their regular internships still
 come through, and any whose posting or description names freshmen or sophomores is tagged `freshman/sophomore`.
 
 1Password, Abridge, Addepar, Adobe, ADP, Affirm, Airbnb, Akamai, Allen Institute for AI (Ai2), Allstate, AllTrails,
 Altruist, AMD, American Family Insurance, Amperity, Analog Devices, Anchorage Digital, Anyscale, Appian, Apple,
 Applied Intuition, Applied Materials, Apptronik, AQR, Arcesium, Arista Networks, Asana, AT&T, athenahealth, Atlassian,
 Aurora Innovation, Autodesk, BambooHR, Bandwidth, Base Power, Baseten, Bedrock Robotics, Benchling, Best Buy,
-Betterment, BILL, BlackRock, Block, Booking.com, Bot Auto, Box, Braze, Brevan Howard, Brex, Bugcrowd, C3 AI, Cadence
+Betterment, BILL, BlackRock, Block, Booking.com, Bot Auto, Box, Braze, Brevan Howard, Brex, Bugcrowd, ByteDance, C3 AI, Cadence
 Design Systems, Capstone DC, Capstone Investment Advisors, Carbon Robotics, Cartesia, CCC Intelligent Solutions,
 Censys, Cerebras, Chan Zuckerberg Initiative, Charles Schwab, Checkr, Chewy, Chime, Ciena, Circle, Cisco, Clay,
 Clockwork Systems, Cloudflare, Cockroach Labs, Cohere, Cohesity, Coinbase, Collaborative Robotics (Cobot), Comcast,
@@ -147,7 +147,7 @@ Sandisk, SAS Institute, Scale AI, SeatGeek, Semgrep, Sentry, Serval, ServiceNow,
 Sigma Computing, SingleStore, Smartsheet, Snap, Snorkel AI, Snowflake, Snyk, Socure, SoFi, Sonos, Southwest Airlines,
 Spotify, Squarepoint Capital, Squarespace, Starburst, State Farm, Stripe, Suno, Superhuman (formerly Grammarly),
 Synopsys, T-Mobile, Talos, Tamr, Tanium, Target, Temporal, TensorWave, Texas Instruments, The Home Depot, The New York
-Times, The Trade Desk, The Voleon Group, The Walt Disney Company, The Washington Post, Toast, Together AI, TransMarket
+Times, The Trade Desk, The Voleon Group, The Walt Disney Company, The Washington Post, TikTok, Toast, Together AI, TransMarket
 Group, Tricentis, Trimble, Truveta, Twilio, Twitch, Tyler Technologies, Typeface, Uber Freight, Udemy, UiPath, UKG,
 Unify, United Airlines, Unity, Vanguard, Veeam Software, Veeva Systems, Vercel, Verizon, Verkada, Viam, Voloridge
 Investment Management, Waabi, Walleye Capital, Warner Bros. Discovery, Wayfair, Waymo, Western Digital, Whatnot,

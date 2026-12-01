@@ -1,0 +1,27 @@
+{
+  "key": "bytedance",
+  "name": "ByteDance",
+  "careers_url": "https://joinbytedance.com/",
+  "hiring_system": "lifeattiktok (ByteDance's own system; the careers page's HTML names no job system, so the moved? check can't see a move there: new job site?, zero, drop, board quiet and possible miss would)",
+  "checker": "lifeattiktok",
+  "status": "verified",
+  "blocked_reason": "",
+  "fallback": "",
+  "checked_at": "2026-12-01",
+  "source": "added",
+  "round": "added",
+  "settings": {
+    "site": "bytedance",
+    "match_urls": [
+      "jobs.bytedance.com/en/position/",
+      "joinbytedance.com/search/"
+    ]
+  },
+  "feed": "POST https://jobs.bytedance.com/api/v1/public/supplier/search/job/posts (the whole list in one answer, through Chrome)",
+  "feed_total": 1309,
+  "page_total": 1309,
+  "page_total_how": "joinbytedance.com/search rendered in Chrome shows '1,309 open roles' (2026-12-01 15:38); the reader read 1,309 at 15:38",
+  "intern_total": 200,
+  "robots": "jobs.bytedance.com/robots.txt and joinbytedance.com/robots.txt (none: 404) checked before every request",
+  "notes": "jobs.bytedance.com/en/position now sends visitors to joinbytedance.com."
+}
