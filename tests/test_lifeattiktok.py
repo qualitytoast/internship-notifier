@@ -144,6 +144,18 @@ def test_a_plain_offset_walk_fails_the_same_cases(small_pages, case):
     assert not (there_throughout <= ids and (case != "grows" or NEW["id"] in ids))
 
 
+def test_a_list_shorter_than_a_page_is_one_request():
+    """The real page size: the whole list is one answer, a snapshot nothing can shift under (paging lost postings)."""
+    site = Site(L0, CASES["both"])
+    assert len(tt.LifeAtTikTok().fetch(site, {"site": "tiktok"})) == 12 and site.pages == 1
+
+
+@pytest.mark.parametrize("key", ["tiktok", "bytedance"])
+def test_the_recorded_read_is_one_request(key):
+    cas = Cassette.load(CAS / f"{key}.json.gz")
+    assert [e["method"] for e in cas.exchanges] == ["POST"] and '"limit":5000' in cas.exchanges[0]["body"].replace(" ", "")
+
+
 def test_a_steady_list_is_read_in_one_walk(small_pages):
     site = Site(L0)
     assert len(tt.LifeAtTikTok().fetch(site, {"site": "tiktok"})) == 12

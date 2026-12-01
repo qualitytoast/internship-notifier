@@ -1,7 +1,7 @@
 """ByteDance's own hiring system, behind TikTok's lifeattiktok.com and ByteDance's joinbytedance.com.
 
 settings: site: tiktok | bytedance
-POST <api>/search/job/posts {"limit": 200, "offset": n, …} → data.job_post_list, data.count: the search API each
+POST <api>/search/job/posts {"limit": 5000, "offset": 0, …} → data.job_post_list, data.count: the search API each
 site's search page calls (api.lifeattiktok.com and jobs.bytedance.com, both /api/v1/public/supplier). Every request to
 these hosts goes through the run's Chrome (host group `bytedance` in settings.yaml), though both answered scripts when
 they were added (2026-12-01): the user chose Chrome for them. Neither asks for a token. (jobs.bytedance.com/en/position,
@@ -11,18 +11,21 @@ each city without its state and country.)
 A page that is refused (HTTP 4xx/5xx after Http's retries) or answers with a JSON code other than 0 fails the poll:
 a partial list is never returned.
 
-The lists are roughly newest-first (by update, not by id) and the API offers no sort, so postings added, edited or
-closed during a read shift the pages under it. A walk reads past the first count while its pages are full and bring
-new postings, and is clean when the count stayed the same throughout, no posting came twice and it collected exactly
-that count. Up to WALKS walks are made until one is clean; the jobs of every walk are returned (one closed mid-read
-stays one more day). No clean walk fails the poll.
+Paging is unreliable here: the lists are roughly newest-first (by update, not by id), the API offers no sort, and
+on 2026-12-01 three walks of 200 a page in a row each got a posting twice and missed two while the count held at
+3,391 (postings sharing a sort key come back in any order). So the whole list is asked for in ONE page of up to PAGE
+postings (TikTok's 3,391 in 3.9 s, 15 MB; ByteDance's 1,309 in 2.5 s): one answer is one snapshot, and nothing can
+shift under it. Only a list longer than PAGE is paged, and then a walk reads past the first count while its pages are
+full and bring new postings, and is clean when the count stayed the same throughout, no posting came twice and it
+collected exactly that count. Up to WALKS walks are made until one is clean; the jobs of every walk are returned (one
+closed mid-read stays one more day). No clean walk fails the poll.
 """
 from __future__ import annotations
 
 from ..models import Job, ShapeError
 from .base import Checker, check_total, need, register
 
-PAGE = 200          # both sites honored 200 a page (2026-12-01)
+PAGE = 5000         # the whole list in one answer: both sites honored 5,000 a page (2026-12-01)
 WALKS = 3
 MAX_PAGES = 100     # 20,000 postings: an offset the site ignores can't loop forever
 
