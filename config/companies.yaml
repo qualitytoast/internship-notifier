@@ -1831,16 +1831,6 @@ companies:
     - checker: workday
       settings: {host: priceline.wd1.myworkdayjobs.com, tenant: priceline, site: Priceline}
   verified: {page_total: 59}
-- key: udemy
-  name: Udemy
-  category: software
-  careers_url: ['https://about.udemy.com/careers/']
-  checker: greenhouse
-  settings:
-    boards: [udemy, udemybedi]
-    missing_ok: true
-  verified: {page_total: 1, explained: The page showed 1 jobs and the board 4 on 2026-11-09 (a posting or two opened or closed in between).}
-  round: added
 - key: ncino
   name: nCino
   category: fintech

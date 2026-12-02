@@ -1,6 +1,6 @@
 # InternWatch
 
-Watches 435 companies' careers sites (434 polled; Wayfair blocked: its site refuses automated clients; 237 of them
+Watches 434 companies' careers sites (433 polled; Wayfair blocked: its site refuses automated clients; 236 of them
 added in November and December 2026 and checked in the added round, see Internals) through their
 hiring systems' official feeds and emails new internships that pass `config/filters.yaml`. Python 3.12+,
 httpx, SQLite. Per-company checkers and evidence: COVERAGE.md. Freshman/sophomore programs: UNDERCLASSMEN.md.

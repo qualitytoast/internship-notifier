@@ -52,7 +52,7 @@ liveness:                        # boards that go dead, get abandoned or are rep
             doordash, dropbox, epic-games, expedia, fidelity, general-motors, goldman-sachs, gts, hudson-river-trading,
             liberty-mutual, meta, nutanix, openai, paypal, pinterest, pitchbook, schonfeld, seatgeek, servicenow,
             tower-research, uber, ukg, veeva, whatnot,
-            box, censys, chime, enova, gusto, haize-labs, lucid-software, rubrik, udemy, yugabyte, ziprecruiter, zocdoc,
+            box, censys, chime, enova, gusto, haize-labs, lucid-software, rubrik, yugabyte, ziprecruiter, zocdoc,
             alltrails, d-matrix, persona, progressive, xcimer,
             cadence, ciena, cohesity, costar, cox, datarobot, globalfoundries, marvell, nasdaq, verizon, wells-fargo,
             arista-networks, fortinet, intuitive-surgical, sas,
@@ -110,8 +110,7 @@ liveness:                        # boards that go dead, get abandoned or are rep
     - https://www.tower-research.com/open-positions
     - https://www.ukg.com/company/careers
     - https://www.whatnot.com/careers/discover
-    # the added companies: 41 (ADP's adp.com sitemap is a program-page list)
-    - https://about.udemy.com/careers/
+    # the added companies: 40 (ADP's adp.com sitemap is a program-page list)
     - https://altruist.com/careers/
     - https://careers.box.com/
     - https://careers.chime.com/

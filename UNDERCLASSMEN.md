@@ -113,7 +113,7 @@ rows are yours.
 
 ## No dedicated program found
 
-These 360 companies have no freshman/sophomore program in any source above. Their regular internships still
+These 359 companies have no freshman/sophomore program in any source above. Their regular internships still
 come through, and any whose posting or description names freshmen or sophomores is tagged `freshman/sophomore`.
 
 1Password, Abridge, Addepar, Adobe, ADP, Affirm, Airbnb, Akamai, Allen Institute for AI (Ai2), Allstate, AllTrails,
@@ -148,7 +148,7 @@ Sigma Computing, SingleStore, Smartsheet, Snap, Snorkel AI, Snowflake, Snyk, Soc
 Spotify, Squarepoint Capital, Squarespace, Starburst, State Farm, Stripe, Suno, Superhuman (formerly Grammarly),
 Synopsys, T-Mobile, Talos, Tamr, Tanium, Target, Temporal, TensorWave, Texas Instruments, The Home Depot, The New York
 Times, The Trade Desk, The Voleon Group, The Walt Disney Company, The Washington Post, TikTok, Toast, Together AI, TransMarket
-Group, Tricentis, Trimble, Truveta, Twilio, Twitch, Tyler Technologies, Typeface, Uber Freight, Udemy, UiPath, UKG,
+Group, Tricentis, Trimble, Truveta, Twilio, Twitch, Tyler Technologies, Typeface, Uber Freight, UiPath, UKG,
 Unify, United Airlines, Unity, Vanguard, Veeam Software, Veeva Systems, Vercel, Verizon, Verkada, Viam, Voloridge
 Investment Management, Waabi, Walleye Capital, Warner Bros. Discovery, Wayfair, Waymo, Western Digital, Whatnot,
 Wolfram, Wolverine Trading, Workday, Workiva, Xcimer Energy, XTX Markets, Yelp, Yext, You.com, YugabyteDB, Zebra
