@@ -21,7 +21,8 @@ posting; fail:<company>[;…] makes each fail; mailfail makes every email fail t
 A replay that needs a request the recording doesn't have gets an error for it, as an outage would, and the request
 is listed. Allowed differences in compare: the added companies' own rows and keys (round: added; a Workday tenant's
 state is keyed by its host), a HEALTH email only the new version sends (it is theirs: the others' alerts are
-compared row by row), rows that went from no company to one of them, digest_at on untracked rows (set by
+compared row by row), the others' alert numbers moved up by exactly the added companies' alerts numbered before
+them (alert_numbers), rows that went from no company to one of them, digest_at on untracked rows (set by
 the new code when an email lists them), and the day the weekly archive.org check reads a later round's earlier
 companies (listed for review: the check reads a seventh of the round a day, so more companies move the days).
 Requests: the first round's must be the same in the same order, a later round must not ask before the first has
@@ -260,6 +261,24 @@ def later_rounds(home: Path, added: set[str]) -> tuple[set[str], set[str]]:
     return {h for h, keys in hosts.items() if keys <= added}, earlier
 
 
+def alert_numbers(old: list[dict], new: list[dict], added: set[str]) -> list[str]:
+    """Every other company's alert keeps its old number, moved up only by the added companies' alerts numbered before
+    it (so the others also keep their order). An added company's alert takes the next number wherever the run raises
+    it: a run writes its error alerts before its late checks' alerts, so an added company's error can come before
+    another company's page alert of the same second. Nothing else may move. Alerts are matched by (alert_key,
+    raised_at); one only a version has is the alerts table's own difference."""
+    was = {(a["alert_key"], a["raised_at"]): a["id"] for a in old}
+    theirs = sorted(a["id"] for a in new if a["company"] in added)
+    problems = []
+    for a in sorted((a for a in new if a["company"] not in added), key=lambda a: a["id"]):
+        before = sum(1 for t in theirs if t < a["id"])
+        old_id = was.get((a["alert_key"], a["raised_at"]))
+        if old_id is not None and a["id"] - before != old_id:
+            problems.append(f"alert {a['id']} ({a['company']}, {a['kind']}, raised {a['raised_at']}): the old code "
+                            f"numbered it {old_id}, and {before} of the added companies' alerts come before it")
+    return problems
+
+
 def compare(old_out: Path, new_out: Path, added: set[str]) -> int:
     old, new = json.loads((old_out / "db.json").read_text()), json.loads((new_out / "db.json").read_text())
     problems, review = [], []
@@ -346,12 +365,8 @@ def compare(old_out: Path, new_out: Path, added: set[str]) -> int:
                 lost = links(old_out / "emails" / x) - links(new_out / "emails" / y) - theirs
                 if lost:
                     problems.append(f"emails: {x}: {len(lost)} links gone, e.g. {sorted(lost)[:3]}")
-    if added:  # a run records the 198's alerts first, so each keeps the number the old code gives it that morning
-        for t in sorted({a["raised_at"] for a in new["alerts"]}):
-            ours = [a["id"] for a in new["alerts"] if a["raised_at"] == t and a["company"] not in added]
-            theirs = [a["id"] for a in new["alerts"] if a["raised_at"] == t and a["company"] in added]
-            if ours and theirs and max(ours) > min(theirs):
-                problems.append(f"alerts raised {t}: an added company's alert is numbered before one of the 198's")
+    if added:
+        problems += alert_numbers(old["alerts"], new["alerts"], added)
     ra = json.loads((old_out / "requests.json").read_text())["asked"]
     rb = json.loads((new_out / "requests.json").read_text())["asked"]
     if all(len(x) > 3 for x in ra + rb):  # replays that noted each request's round
