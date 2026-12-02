@@ -225,11 +225,14 @@ def load(db: DB, key: str, default):
 # jobs InternWatch has stored ------------------------------------------------------------------
 
 def stored_tokens(db: DB, company: str) -> set[str]:
-    """Every word of every stored job's id, URL and alternative ids (ids carry prefixes: workday:/job/…_R123)."""
+    """Every word of every stored job's id, URL and alternative ids (ids carry prefixes: workday:/job/…_R123), each
+    word alone and as the hyphen or underscore joined run it sits in: an Ashby or Lever id is a UUID, d669cda8-5c9b-…,
+    which a word alone never equals (Whatnot's two stored jobs alerted as never seen on 2026-12-02)."""
     toks: set[str] = set()
     for r in db.q("SELECT job_id, url, alt_ids FROM jobs WHERE company=?", company):
         for x in (r["job_id"], r["url"], r["alt_ids"]):
             toks.update(t.lower() for t in re.findall(r"[A-Za-z0-9]+", x or ""))
+            toks.update(t.lower() for t in re.findall(r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+", x or ""))
     return toks
 
 

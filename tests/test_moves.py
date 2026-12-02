@@ -238,6 +238,19 @@ def test_ids_match_stored_jobs_whatever_their_prefix(memdb):
     assert not moves.is_stored("8212158", toks) and not moves.is_stored("jr-202699999", toks)
 
 
+def test_a_uuid_id_matches_its_stored_job(memdb):
+    """Ashby and Lever ids are UUIDs: Whatnot's two stored jobs alerted as never seen on 2026-12-02."""
+    memdb.conn.execute("INSERT INTO jobs(company, job_id, title, url, first_seen, last_seen, alt_ids) VALUES "
+                       "('whatnot', 'd669cda8-5c9b-45d7-9269-a57defc8f09b', 'Director', "
+                       "'https://jobs.ashbyhq.com/whatnot/d669cda8-5c9b-45d7-9269-a57defc8f09b', 't', 't', '[]'),"
+                       "('lever', 'x', 'Intern', 'https://jobs.lever.co/acme/32a844d2-331b-4300-a7b9-fb247d4a3e01', 't', 't', '[]')")
+    assert moves.is_stored("d669cda8-5c9b-45d7-9269-a57defc8f09b", moves.stored_tokens(memdb, "whatnot"))
+    assert moves.is_stored("32A844D2-331B-4300-A7B9-FB247D4A3E01", moves.stored_tokens(memdb, "lever"))
+    toks = moves.stored_tokens(memdb, "whatnot")
+    assert not moves.is_stored("d669cda8-5c9b-45d7-9269-a57defc8f09c", toks)  # one character off: a different job
+    assert not moves.is_stored("d669cda8-5c9b", toks)  # part of a stored id is not that id
+
+
 def test_portals_sites_and_domains_are_keyed_separately():
     k = moves.system_key_v2
     assert k("icims", {"portal": "https://campus-libertymutual.icims.com"}) != k("icims", {"portal": "https://careers-libertymutual.icims.com"})
