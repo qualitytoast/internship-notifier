@@ -949,3 +949,85 @@ with no alert, and IBM's list standing still. Measured with read-only probes thr
   years, as a recording has them.
 - Commits: 75cb64c (golden --strict), 4e41694 (Arista), e58e6fb (sweep and burst, off), da041c5 (Western Digital's
   settings), b1fd50a and 2d5a47a (the watch list fixes).
+
+## 2026-12-01: TikTok and ByteDance on a new reader, `lifeattiktok` (branch add-tiktok-bytedance)
+
+The user's question: add TikTok, and check it works with no effect on any other company. ByteDance added with it
+(the user's choice): both run ByteDance's own hiring system. Simplify had listed 252 TikTok and 106 ByteDance rows
+since Oct 20, reaching the user only as untracked rows.
+
+- **Reader** (`src/internwatch/adapters/lifeattiktok.py`, settings `site: tiktok | bytedance`): the search API each
+  site's own search page calls, POST `/api/v1/public/supplier/search/job/posts` on api.lifeattiktok.com and
+  jobs.bytedance.com. Each posting gives a place as a city with its state and country ("San Jose, California, United
+  States of America"), a type (`recruit_type`: Intern, Regular, Third-party Associate) as `employment_type`, its
+  `job_category` as `department` and the description and requirements as the snippet. Links:
+  lifeattiktok.com/search/<id> and joinbytedance.com/search/<id>.
+- **Through Chrome** (the user's choice, though both answered scripts): host group `bytedance` (lifeattiktok.com,
+  jobs.bytedance.com, joinbytedance.com; `browser: true`, 2 a second, its own 429 pause), so every request to them,
+  robots.txt and the careers pages included, goes through the run's one Chrome.
+- **Deviations from the plan:**
+  - API: ByteDance's older API (jobs.bytedance.com/en/position, CSRF token) gave bare city names (Taguig, Ashburn
+    unclassified, 7 non-US roles passed as unsure); that site now sends visitors to joinbytedance.com, whose supplier
+    API is the one TikTok's uses and takes no token. So V5 became "a refused page or a JSON code other than 0, at any
+    page, fails the whole poll" (tested at pages 1 and 3 for both sites).
+  - Paging: on Dec 1, three walks of 200 a page in a row each got a posting twice and missed two while TikTok's count
+    held at 3,391 (no sort offered; postings sharing a sort key come back in any order). The reader asks for the
+    whole list in one answer of up to 5,000 (both sites honored it: TikTok 3,391 in 3.9 s and 15 MB, ByteDance
+    1,309 in 2.5 s). Only a longer list is paged, by walks that must be clean (same count throughout, no repeat,
+    exactly the count), up to 3; else the poll fails.
+  - Entries: written as batch 6's were (discovery/results/<key>.json, two seed lines, `build_config.py`), not through
+    `stage2_batch.py apply`; plan.json unchanged.
+  - sendstep.py dropped by the user: it assumes main sends Workday by script, so it fails on main against itself.
+- **The user's checks (V1 to V7):**
+  - V1, independent total: the search pages rendered in Chrome showed 3,391 (TikTok) and 1,309 (ByteDance) open
+    roles; the reader read 3,391 and 1,309 within 37 s and 11 s. `verified.page_total` 3391 and 1309.
+  - V2, postings arriving mid-read: one answer is one snapshot. Tests with a list that grows by one, shrinks by one,
+    and both, mid-read (5 a page): nothing present at start and end is missed and the total check passes with
+    tolerance 0; a plain offset walk fails all three.
+  - V3, filters over every student role (data/stage2/tiktok/V3-lists.md, shown to the user): TikTok 598 Intern-type,
+    238 match, 360 rejected (216 outside the US); ByteDance 200, 98 match, 102 rejected (67 outside the US). No
+    Regular or other type passes. 17 rejections come from the department (TikTok 14 Sales, Business development,
+    Marketing, Sales support; ByteDance 3 HR, Marketing). **The user's decision: keep `job_category` as the
+    department** (it keeps those 17 rejected, and gives TikTok one day-one `possible miss`).
+  - V4, locations: all 67 (TikTok) and 37 (ByteDance) distinct places classified, none unclassified; non-US matches 0.
+  - V5: as above (refusals at page 1 and 3, changed answers, a posting without an id).
+  - V6, overlap: 10 posting ids and 41 exact titles (3 intern) on both sites; no Simplify row crosses over. Tests pin
+    it: a shared posting is stored and emailed under each company (accepted by the user), a crossed row goes to the
+    company its link names, "TikTok Shop" to neither.
+  - V7, careers pages: neither page's HTML names a job system, and the lists' links (477) give no system key. So the
+    `moved?` check can't see a move there; `new job site?`, `zero`, `drop`, `board quiet` and `possible miss` would
+    catch one. Written in COVERAGE.md (hiring system column).
+- **Recorded morning** (morning-2026-12-01-tiktok, run 49, under caffeinate; no email, no heartbeat): 438 checks;
+  TikTok and ByteDance 7.7 s each, 1 request each (15.0 MB and 5.6 MB), plus a careers page (0.2 and 0.3 MB) and
+  robots.txt. Both ran in the added round's last minute, beside other checks: they add about 8 s of check time and
+  don't move the round's end. The added round took 15.3 min (10.0 to 12.5 on runs 45 to 48) from Citi's failed first
+  read and its 231 s retry; the first round 62.9 min, from the laptop sleeping 15:47 to 16:32 (the user's). No extra
+  Workday tab opened (103 with and without the two tabs, by an LRU replay); no Chrome profile left. Re-match: TikTok
+  229 known, 22 found, 1 filtered; ByteDance 103 known, 2 found, 1 filtered; none via Simplify. "Now watching TikTok,
+  ByteDance: 317 matching roles open". Day-one alerts: a `possible miss` at each (TikTok's "Client Solutions Manager
+  Intern - GBS-LATAM", department Sales support; ByteDance's "Software Engineer Graduate Intern", a Regular graduate
+  posting).
+- **Proofs** (tools/prove):
+  - [x] golden.py against main (f1736cc), the reader commits (78a35ae, cadf8b8): PASS, nothing exempt (864 cassette
+        runs, 245,586 filter verdicts, 42,293 matches, 105 Workday files, 0 rows to another company)
+  - [x] golden.py against main, the companies' commit (28465d7): PASS (868 cassette runs; 1,367 rows given to the
+        two, all named TikTok or ByteDance)
+  - [x] three replayed mornings of the Nov 18 recording, both reader commits, nothing exempt: PASS on all three
+  - [x] three replayed mornings of the Dec 1 recording, the companies' commit (proof-28465d7, old = main f1736cc,
+        M2_NEW stripe;openai;tiktok;bytedance, M2_FAIL figma;tiktok, only tiktok and bytedance exempt): morning 1
+        PASS; mornings 2 and 3 FAIL with one difference each, from the compare's alert-number rule. TikTok's injected
+        error (morning 2) is written with the run's other errors, before its late checks' alerts, so ADP's five
+        `new page` alerts and Progressive's `check gone dark` (earlier added companies, not the 198) of that second
+        took one number more. The rule assumed the others' alerts of a second always come first, and called them "the
+        198's". Replaced, with the user's approval, by `alert_numbers`: every other company's alert keeps its old
+        number moved up by exactly the added companies' alerts numbered before it (so their order holds too); 5
+        tests in tests/test_prove_morning.py, one showing the old rule failing this case. The compare alone run
+        again on the same replays (not replayed again, the user's call): PASS on all three; per morning 686, 693 and
+        693 other alerts, 0, 7 and 7 of them moved up by the added companies' alerts, none otherwise
+  - [x] go-live with TikTok failing (proof-28465d7/new-1-fail): its 23 re-matched open rows stay pending, no "via
+        Simplify" job, one `error` alert; "Now watching ByteDance: 96 matching roles open"
+- To check on the go-live morning (the user's next `run --daily`): "Now watching" as above minus roles already sent,
+  nothing emailed twice but V6's shared roles, no new alert for the other 433 against the last five mornings, the
+  run time, every Chrome window closed.
+- Commits: 78a35ae (reader), cadf8b8 (one answer, joinbytedance.com through Chrome), 28465d7 (the two companies),
+  and the compare's alert-number rule.
