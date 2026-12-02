@@ -92,12 +92,12 @@ def test_only_the_named_companies_are_ever_read(blocked_cfg, caplog):
     assert "not in liveness.blocked" in caplog.text
 
 
-def test_the_real_settings_name_the_32_companies():
+def test_the_real_settings_name_the_31_companies():
     from internwatch.config import load
     cfg = load()
     keys = cfg.settings.get("liveness", "blocked")
     assert len(keys) == len(set(keys)) and set(keys) <= {c.key for c in cfg.companies}
-    assert len(cfg.scoped("").settings.get("liveness", "blocked")) == 32   # the original companies' own
+    assert len(cfg.scoped("").settings.get("liveness", "blocked")) == 31   # the original companies' own
     added = {c.key for c in cfg.companies if c.round == "added"}
     assert set(keys) - set(cfg.scoped("").settings.get("liveness", "blocked")) <= added
 

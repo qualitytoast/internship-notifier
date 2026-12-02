@@ -51,7 +51,7 @@ liveness:                        # boards that go dead, get abandoned or are rep
             citadel-securities-programs, coinbase,
             doordash, dropbox, epic-games, expedia, fidelity, general-motors, goldman-sachs, gts, hudson-river-trading,
             liberty-mutual, meta, nutanix, openai, paypal, pinterest, pitchbook, schonfeld, seatgeek, servicenow,
-            tower-research, uber, ukg, veeva, whatnot,
+            tower-research, uber, ukg, veeva,
             box, censys, chime, enova, gusto, haize-labs, lucid-software, rubrik, yugabyte, ziprecruiter, zocdoc,
             alltrails, d-matrix, persona, progressive, xcimer,
             cadence, ciena, cohesity, costar, cox, datarobot, globalfoundries, marvell, nasdaq, verizon, wells-fargo,
@@ -109,7 +109,6 @@ liveness:                        # boards that go dead, get abandoned or are rep
     - https://www.schonfeld.com/careers/
     - https://www.tower-research.com/open-positions
     - https://www.ukg.com/company/careers
-    - https://www.whatnot.com/careers/discover
     # the added companies: 40 (ADP's adp.com sitemap is a program-page list)
     - https://altruist.com/careers/
     - https://careers.box.com/
@@ -318,7 +317,6 @@ liveness:                        # boards that go dead, get abandoned or are rep
     uber: {pages: ["https://jobs.uber.com/en/jobs/"]}
     ukg: {list: ["ukg.com/company/careers*"], pages: ["https://www.ukg.com/company/careers"]}
     veeva: {pages: ["https://careers.veeva.com/job-search-results/"]}
-    whatnot: {list: ["whatnot.com/careers*"], pages: ["https://www.whatnot.com/careers"]}
     box: {pages: ["https://careers.box.com/"]}
     censys: {pages: ["https://censys.com/careers/"]}
     enova: {pages: ["https://www.enova.com/careers/"]}

@@ -160,7 +160,6 @@ companies:
   - {key: sigma-computing, name: Sigma Computing, category: software, source: added, urls: ["https://www.sigmacomputing.com/careers"]}
   - {key: semgrep, name: Semgrep, category: security, source: added, urls: ["https://semgrep.dev/careers"]}
   - {key: tanium, name: Tanium, category: security, source: added, urls: ["https://www.tanium.com/careers/"]}
-  - {key: whatnot, name: Whatnot, category: software, source: added, urls: ["https://www.whatnot.com/careers"]}
   - {key: seatgeek, name: SeatGeek, category: software, source: added, urls: ["https://seatgeek.com/jobs"]}
   - {key: talos, name: Talos, category: fintech, source: added, urls: ["https://www.talos.com/careers"]}
   - {key: brex, name: Brex, category: fintech, source: added, urls: ["https://www.brex.com/careers"]}

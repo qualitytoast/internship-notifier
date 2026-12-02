@@ -1492,13 +1492,6 @@ companies:
   checker: greenhouse
   settings: {board: tanium}
   verified: {page_total: 73}
-- key: whatnot
-  name: Whatnot
-  category: software
-  careers_url: ['https://www.whatnot.com/careers/discover', 'https://www.whatnot.com/careers']
-  checker: ashby
-  settings: {board: whatnot, mode: hosted, learn_ids: true}
-  verified: {page_total: 149}
 - key: seatgeek
   name: SeatGeek
   category: software

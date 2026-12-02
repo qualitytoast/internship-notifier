@@ -165,9 +165,6 @@ OVERRIDES: dict[str, dict] = {
                                      "params": {"jobRecordsPerPage": 20}, "total_regex": r'aria-label="(\d+) results"',
                                      "fields": {"location": "span.list-item-location", "employment_type": "span.list-item-workerType",
                                                 "department": "span.list-item-department"}}},
-    # unlisted Ashby postings (whatnot.com shows 89 that its hosted board leaves out) are read by id when
-    # SimplifyJobs lists them (learn_ids); whatnot.com itself is bot-protected and never polled
-    "whatnot": {"settings": {"board": "whatnot", "mode": "hosted", "learn_ids": True}},
     # Aurora and Deepgram keep internships open but unlisted on Ashby (the posting API leaves them out): read by id
     "aurora": {"verified": {"explained":
         "the unlisted internships (watch_ids) are read by id besides the listed postings; 2 Ashby-only postings are "

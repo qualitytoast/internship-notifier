@@ -1,6 +1,6 @@
 # InternWatch
 
-Watches 434 companies' careers sites (433 polled; Wayfair blocked: its site refuses automated clients; 236 of them
+Watches 433 companies' careers sites (432 polled; Wayfair blocked: its site refuses automated clients; 236 of them
 added in November and December 2026 and checked in the added round, see Internals) through their
 hiring systems' official feeds and emails new internships that pass `config/filters.yaml`. Python 3.12+,
 httpx, SQLite. Per-company checkers and evidence: COVERAGE.md. Freshman/sophomore programs: UNDERCLASSMEN.md.
@@ -138,7 +138,7 @@ Rules for changing things: CLAUDE.md.
     Family and PayPal's Eightfold copy; Akuna's job file, through Chrome), in archive.org's copies or in Getro's copy, that
     InternWatch has never stored and that a healthy poll on a later run still doesn't have. Resolved when InternWatch
     stores it or it leaves the place it was seen.
-  - A: archive.org's copies of the pages of Coinbase, DoorDash, HRT, Meta, OpenAI, UKG, Whatnot and others (new
+  - A: archive.org's copies of the pages of Coinbase, DoorDash, HRT, Meta, OpenAI, UKG and others (new
     student pages, systems named). Copies older than 45 days, bot-check copies and pages the original site's
     robots.txt disallows are skipped. Most companies' copies come in bursts, so this one is slow.
   - N `new page`: a new student or program page in their sitemaps or WordPress page lists, or a new program in
@@ -179,7 +179,7 @@ Rules for changing things: CLAUDE.md.
   `HEALTHCHECKS_PING_URL` in `.env`: any gap over 30 hours between finished runs alerts, and so does a run that starts
   and never finishes. `internwatch alert-test` sends a real alert. Nothing above can alert when no run happens.
 - **Not seen by any of this:** postings that are open but listed nowhere InternWatch reads: unlisted Ashby
-  postings with no known id (Whatnot shows 89 on whatnot.com, which is bot-protected and never polled), postings
+  postings with no known id, postings
   only on Handshake (Veeva's 2027 SWE intern) and program pages that aren't watched (Discover Citadel). For
   Handshake, follow the employers on Handshake itself with its alerts on (Veeva, GTS, UKG, PitchBook).
 
