@@ -18,9 +18,9 @@ echo "keep = needed to run · junk = safe to delete · optional = only for disco
 echo "shared = also used by other projects · history = Claude Code's record of this project's sessions"
 
 echo; echo "== In the project"
-row keep "$ROOT/.venv" "the virtualenv that runs internwatch (includes the optional Playwright package below)"
-row optional "$(ls -d "$ROOT"/.venv/lib/python*/site-packages/playwright 2>/dev/null | head -1)" \
-  "Playwright package: discovery scripts and 'internwatch add' browser detection only (.venv/bin/pip uninstall -y playwright)"
+row keep "$ROOT/.venv" "the virtualenv that runs internwatch (includes the Playwright package below)"
+row keep "$(ls -d "$ROOT"/.venv/lib/python*/site-packages/playwright 2>/dev/null | head -1)" \
+  "Playwright package: the daily run drives your installed Chrome with it (Workday and the Chrome sites). Never uninstall"
 row keep "$ROOT/data/internwatch.db" "the database: every job ever seen and what was emailed. Never delete"
 row keep "$ROOT/data/outbox" "a copy of every email ($(ls "$ROOT/data/outbox" 2>/dev/null | wc -l | tr -d ' ') files); grows with each email, old ones can go"
 row keep "$ROOT/data/logs" "logs (internwatch.log rotates at 5 x 5 MB; morning-run.log only with the launchd schedule)"
@@ -36,7 +36,7 @@ others="$(grep -lis playwright "$(dirname "$ROOT")"/*/requirements*.txt "$(dirna
   "$(dirname "$ROOT")"/*/package.json 2>/dev/null | grep -v "^$ROOT/" | xargs -n1 dirname 2>/dev/null | xargs -n1 basename 2>/dev/null | sort -u | tr '\n' ' ')"
 if [ -n "$others" ]; then pw_note="ALSO listed by other projects: $others- keep unless they no longer need it"
 else pw_note="no other project in $(dirname "$ROOT") lists Playwright"; fi
-row optional "$HOME/Library/Caches/ms-playwright" "Playwright browsers downloaded for discovery; $pw_note"
+row optional "$HOME/Library/Caches/ms-playwright" "Playwright's own Chromium, for discovery and 'internwatch add --browser' (the daily run uses your installed Chrome); $pw_note"
 row shared "$HOME/Library/Caches/pip" "pip download cache for every Python project ('pip cache purge' empties it)"
 row shared "$HOME/.cache/uv" "uv cache (deploy rehearsals use uv)"
 row shared "$HOME/.local/share/uv/python" "Python builds installed by uv"

@@ -18,5 +18,5 @@ description: Audit the junk and disk bloat this project left on this Mac (Claude
 4. Delete nothing until the user has approved that specific item. Never touch other projects' files, shared
    caches (unless asked), `data/internwatch.db`, `.env` or `.git`. If the Claude scratch folder holds a database
    backup the user may still want, ask about that backup separately.
-5. After approval, delete with exact commands: `rm -rf <path>`, or `.venv/bin/pip uninstall -y playwright` for
-   the package. Then rerun the script and report what was freed.
+5. After approval, delete with exact commands: `rm -rf <path>`. Never uninstall the Playwright package: the
+   daily run reads through Chrome with it. Then rerun the script and report what was freed.
