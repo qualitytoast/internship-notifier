@@ -13,11 +13,12 @@ copies of the same database, and compare everything they wrote, sent and asked f
                                                                      worker, the clock frozen at the recording's start,
                                                                      no email sent. Writes <out>/db.json, emails/,
                                                                      requests.json
-    python -I tools/prove/morning.py compare <old out> <new out> [added keys…]
+    python -I tools/prove/morning.py compare <old out> <new out> [added keys…] [reader:<key>…]
 
 edits (comma-separated, for the plan's morning 2 and 3): after:<out> starts from the database an earlier replay
 left; day:<n> sets the clock n days after the recording; new:<company>[;<company>…] gives each a new matching
-posting; fail:<company>[;…] makes each fail; mailfail makes every email fail to send (with sending on).
+posting; fail:<company>[;…] makes each fail; mailfail makes every email fail to send (with sending on);
+reseed:<company>[;…] clears each one's seeded_at first, as `internwatch reseed` does (a reader change's go-live).
 A replay that needs a request the recording doesn't have gets an error for it, as an outage would, and the request
 is listed. Allowed differences in compare: the added companies' own rows and keys (round: added; a Workday tenant's
 state is keyed by its host), a HEALTH email only the new version sends (it is theirs: the others' alerts are
@@ -27,6 +28,11 @@ the new code when an email lists them), and the day the weekly archive.org check
 companies (listed for review: the check reads a seventh of the round a day, so more companies move the days).
 Requests: the first round's must be the same in the same order, a later round must not ask before the first has
 finished, and the old version's later-round requests must all be in the new version's, in their order.
+reader:<key> names a company of any round whose reader the change replaces (ServiceNow's SmartRecruiters read by its
+careers-site feed, 2026-12-04): its rows, keys and alerts are allowed to differ as an added company's are, and the
+requests its own checks make (each request is tagged with the company whose check asked for it) are left out of the
+request comparison in both versions. Every other request, the liveness and moves checks of that company included, is
+compared as before.
 """
 from __future__ import annotations
 
@@ -165,11 +171,13 @@ def replay(version: Path, rec: Path, out: Path, edits: str = "") -> None:
     for e in morning["exchanges"]:
         queues.setdefault((e["method"], e["url"], e["body"]), []).append(e)
     asked, missing, running = [], [], []
+    current = threading.local()  # the company whose check is asking (a run's checks run on worker threads)
 
     def served(self, method, url, *, params=None, json=None, data=None, headers=None, timeout=None, ok_statuses=(),
                check_robots=True, browser=False):  # browser: Citadel's Chrome GETs replay like any GET
         full, body = httpmod.canonical_url(url, params), httpmod.body_key(json, data)
-        asked.append([method, full, body, getattr(running[0], "rnd", "") if running else ""])  # with its round
+        asked.append([method, full, body, getattr(running[0], "rnd", "") if running else "",  # with its round
+                      getattr(current, "company", "")])  # and the company whose check asked ("" outside checks)
         q = queues.get((method, full, body)) or []
         if not q:
             missing.append([method, full, body])
@@ -194,25 +202,32 @@ def replay(version: Path, rec: Path, out: Path, edits: str = "") -> None:
              else rec / "base.db")
     already = restore(Path(edit["after"]) / "home" / "data" if "after" in edit else rec, h)
     cfg = configmod.load(h)
-    checker_fn = None
-    if "new" in edit or "fail" in edit:
-        from internwatch.runner import run_checker
-        from internwatch.models import Job
-        new, fail = set(filter(None, edit.get("new", "").split(";"))), set(filter(None, edit.get("fail", "").split(";")))
+    for key in filter(None, edit.get("reseed", "").split(";")):
+        db = sqlite3.connect(h / "data" / "internwatch.db")
+        db.execute("UPDATE company_state SET seeded_at=NULL WHERE company=?", (key,))
+        db.commit()
+        db.close()
+    from internwatch.runner import run_checker
+    from internwatch.models import Job
+    new, fail = set(filter(None, edit.get("new", "").split(";"))), set(filter(None, edit.get("fail", "").split(";")))
 
-        def checker_fn(cfg_, c, **kw):
+    def checker_fn(cfg_, c, **kw):
+        current.company = c.key
+        try:
             o = run_checker(cfg_, c, **kw)
-            if c.key in fail:
-                o.jobs, o.error_kind, o.error = None, "error", "HTTP 503 (injected)"
-            elif c.key in new and o.jobs is not None:
-                o.jobs = o.jobs + [Job(id=f"injected-{c.key}", title="Software Engineer Intern (Summer 2027)",
-                                       location="New York, NY", url=f"https://example.com/{c.key}/injected")]
-            return o
+        finally:
+            current.company = ""
+        if c.key in fail:
+            o.jobs, o.error_kind, o.error = None, "error", "HTTP 503 (injected)"
+        elif c.key in new and o.jobs is not None:
+            o.jobs = o.jobs + [Job(id=f"injected-{c.key}", title="Software Engineer Intern (Summer 2027)",
+                                   location="New York, NY", url=f"https://example.com/{c.key}/injected")]
+        return o
     send = "mailfail" in edit
     if send:
         mailer.Mailer.ready = lambda self: (True, "")
         mailer.Mailer.send = lambda self, kind, subject, text, html, attachments=None: (False, "SMTP down (injected)", None)
-    r = Runner(cfg, checker_fn=checker_fn) if checker_fn else Runner(cfg)
+    r = Runner(cfg, checker_fn=checker_fn)
     running.append(r)
     s = r.run(RunOptions(daily=True, send=send, workers=1, retry_delay=0))
     db = sqlite3.connect(h / "data" / "internwatch.db")
@@ -262,24 +277,33 @@ def later_rounds(home: Path, added: set[str]) -> tuple[set[str], set[str]]:
 
 
 def alert_numbers(old: list[dict], new: list[dict], added: set[str]) -> list[str]:
-    """Every other company's alert keeps its old number, moved up only by the added companies' alerts numbered before
-    it (so the others also keep their order). An added company's alert takes the next number wherever the run raises
-    it: a run writes its error alerts before its late checks' alerts, so an added company's error can come before
-    another company's page alert of the same second. Nothing else may move. Alerts are matched by (alert_key,
-    raised_at); one only a version has is the alerts table's own difference."""
-    was = {(a["alert_key"], a["raised_at"]): a["id"] for a in old}
-    theirs = sorted(a["id"] for a in new if a["company"] in added)
+    """Every other company's alert keeps its old number, moved only by the added companies' alerts numbered before
+    it, in either version (so the others also keep their order). An added company's alert takes the next number
+    wherever the run raises it: a run writes its error alerts before its late checks' alerts, so an added company's
+    error can come before another company's page alert of the same second. A company whose reader changed
+    (reader:<key>) can have alerts in the old version too, so the old version's are counted as well. Nothing else may
+    move. Alerts are matched by (alert_key, raised_at); one only a version has is the alerts table's own
+    difference."""
+    was = {(a["alert_key"], a["raised_at"]): a["id"] for a in old if a["company"] not in added}
+    theirs_new = sorted(a["id"] for a in new if a["company"] in added)
+    theirs_old = sorted(a["id"] for a in old if a["company"] in added)
     problems = []
     for a in sorted((a for a in new if a["company"] not in added), key=lambda a: a["id"]):
-        before = sum(1 for t in theirs if t < a["id"])
+        before = sum(1 for t in theirs_new if t < a["id"])
         old_id = was.get((a["alert_key"], a["raised_at"]))
-        if old_id is not None and a["id"] - before != old_id:
+        if old_id is None:
+            continue
+        before_old = sum(1 for t in theirs_old if t < old_id)
+        if a["id"] - before != old_id - before_old:
             problems.append(f"alert {a['id']} ({a['company']}, {a['kind']}, raised {a['raised_at']}): the old code "
-                            f"numbered it {old_id}, and {before} of the added companies' alerts come before it")
+                            f"numbered it {old_id}, and {before} of the added companies' alerts come before it"
+                            + (f" ({before_old} in the old code)" if before_old else ""))
     return problems
 
 
 def compare(old_out: Path, new_out: Path, added: set[str]) -> int:
+    readers = {a.removeprefix("reader:") for a in added if a.startswith("reader:")}
+    added = {a for a in added if not a.startswith("reader:")} | readers
     old, new = json.loads((old_out / "db.json").read_text()), json.loads((new_out / "db.json").read_text())
     problems, review = [], []
     hosts, earlier = later_rounds(new_out / "home", added) if added else (set(), set())
@@ -369,6 +393,8 @@ def compare(old_out: Path, new_out: Path, added: set[str]) -> int:
         problems += alert_numbers(old["alerts"], new["alerts"], added)
     ra = json.loads((old_out / "requests.json").read_text())["asked"]
     rb = json.loads((new_out / "requests.json").read_text())["asked"]
+    if readers:  # the reader the change replaces asks other things: its own checks' requests aren't compared
+        ra, rb = ([x for x in asked if not (len(x) > 4 and x[4] in readers)] for asked in (ra, rb))
     if all(len(x) > 3 for x in ra + rb):  # replays that noted each request's round
         first = lambda asked: [x[:3] for x in asked if not x[3]]  # noqa: E731
         later = lambda asked: [x[:3] for x in asked if x[3]]  # noqa: E731

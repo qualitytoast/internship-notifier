@@ -1,5 +1,7 @@
-"""tools/prove/morning.py's alert-number rule for added companies (alert_numbers)."""
+"""tools/prove/morning.py's alert-number rule for added companies (alert_numbers), and its comparison of a company whose
+reader a change replaces (reader:<key>, ServiceNow's go-live on its careers-site feed, 2026-12-04)."""
 import importlib.util
+import json
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -70,3 +72,52 @@ def test_other_companies_alerts_in_another_order_fail():
 
 def test_without_the_added_companies_named_their_alerts_fail():
     assert morning.alert_numbers(old_morning2(), new_morning2(), set())
+
+
+# reader:<key> ------------------------------------------------------------------------------------------------------
+
+def test_a_replaced_readers_alert_in_the_old_version_moves_the_others_by_one():
+    """ServiceNow's old reader raised an alert the new one doesn't: the alerts after it are one lower in the new code."""
+    old = [al(10, "figma", "error", T1, "figma:error"), al(11, "servicenow", "shape", T1, "servicenow:shape"),
+           al(12, "adp", "new page", T1, "adp:page")]
+    new = [al(10, "figma", "error", T1, "figma:error"), al(11, "adp", "new page", T1, "adp:page")]
+    assert morning.alert_numbers(old, new, {"servicenow"}) == []
+    assert morning.alert_numbers(old, new, set())  # not named: ADP's alert moved
+
+
+def out(tmp, name, asked, jobs=()):
+    d = tmp / name
+    (d / "emails").mkdir(parents=True)
+    (d / "home" / "config").mkdir(parents=True)
+    (d / "home" / "config" / "companies.yaml").write_text("companies: []\n")
+    tables = {t: [] for t in morning.TABLES}
+    tables["jobs"] = [{"company": c, "job_id": j, "title": j} for c, j in jobs]
+    (d / "db.json").write_text(json.dumps(tables))
+    (d / "requests.json").write_text(json.dumps({"asked": asked, "missing": []}))
+    return d
+
+
+SR = ["GET", "https://careers.smartrecruiters.com/ServiceNow", "", "", "servicenow"]
+FEED = ["GET", "https://careers.servicenow.com/jobs/xml/?rss=true", "", "", "servicenow"]
+STRIPE = ["GET", "https://boards-api.greenhouse.io/v1/boards/stripe/jobs", "", "", "stripe"]
+SITEMAP = ["GET", "https://careers.servicenow.com/sitemap.xml", "", "", ""]  # moves.py J: not ServiceNow's check
+
+
+def test_the_replaced_readers_own_requests_and_rows_may_differ(tmp_path):
+    old = out(tmp_path, "old", [STRIPE, SR, SITEMAP], [("servicenow", "744000155345889"), ("stripe", "1")])
+    new = out(tmp_path, "new", [STRIPE, FEED, SITEMAP], [("servicenow", "jbr0002194"), ("stripe", "1")])
+    assert morning.compare(old, new, {"reader:servicenow"}) == 0
+    assert morning.compare(old, new, set()) == 1
+
+
+def test_the_replaced_companys_other_requests_are_still_compared(tmp_path):
+    """Its liveness and moves reads (the sitemap moves.py J reads) aren't its check's: one gone fails."""
+    old = out(tmp_path, "old", [STRIPE, SR, SITEMAP])
+    new = out(tmp_path, "new", [STRIPE, FEED])
+    assert morning.compare(old, new, {"reader:servicenow"}) == 1
+
+
+def test_another_companys_rows_still_fail_with_a_reader_named(tmp_path):
+    old = out(tmp_path, "old", [STRIPE, SR], [("stripe", "1")])
+    new = out(tmp_path, "new", [STRIPE, FEED], [("stripe", "2")])
+    assert morning.compare(old, new, {"reader:servicenow"}) == 1
