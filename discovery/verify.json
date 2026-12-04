@@ -2656,12 +2656,12 @@
   "requests": 1
  },
  "servicenow": {
-  "jobs": 675,
-  "students": 5,
-  "matched": 2,
-  "at": "2026-10-20T15:09:46Z",
-  "duration": 57.1,
-  "requests": 58
+  "jobs": 919,
+  "students": 26,
+  "matched": 16,
+  "at": "2026-12-04T15:43:43Z",
+  "duration": 2.5,
+  "requests": 1
  },
  "seven-research": {
   "jobs": 9,

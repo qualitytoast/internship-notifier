@@ -201,12 +201,12 @@ def test_smartrecruiters_ignore_search_total_keeps_the_pages_own_count_check():
         if "/sr-jobs/search" in e["url"]:
             e["text"] = json.dumps(dict(json.loads(e["text"]), totalFound=1000))
     from test_adapter_fixes import cassette
-    base = cassette("servicenow").meta["settings"]
+    base = cassette("servicenow-smartrecruiters").meta["settings"]
     ctx = FetchContext()
-    assert len(replay("servicenow", inflate, settings={**base, "ignore_search_total": True}, ctx=ctx)) == 679
+    assert len(replay("servicenow-smartrecruiters", inflate, settings={**base, "ignore_search_total": True}, ctx=ctx)) == 679
     assert ctx.degraded is None
     ctx = FetchContext()
-    replay("servicenow", inflate, ctx=ctx)
+    replay("servicenow-smartrecruiters", inflate, ctx=ctx)
     assert "the search reports 1000" in ctx.degraded            # as before
 
 

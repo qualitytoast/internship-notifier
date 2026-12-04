@@ -131,8 +131,9 @@ Rules for changing things: CLAUDE.md.
   - P `moved?`: their careers page, and every WordPress page of CTC, GTS and Liberty Mutual (the page API answers
     where the pages don't), name a job system that isn't configured. An iCIMS portal, an Avature site and an
     Eightfold domain each count on their own. 53 of the 66 careers pages are read through Chrome
-    (`liveness.chrome_pages`), and Tower's internships page: the rest refuse even Chrome (AllTrails, Dropbox,
-    Fidelity, GM, Nutanix, Pinterest, ServiceNow, Uber, Zocdoc) or are closed by robots.txt (Fortinet, Goldman, SAS, ZipRecruiter).
+    (`liveness.chrome_pages`), and Tower's internships page; ServiceNow's through the run's Chrome (host group
+    `servicenow`, since 2026-12-04): the rest refuse even Chrome (AllTrails, Dropbox,
+    Fidelity, GM, Nutanix, Pinterest, Uber, Zocdoc) or are closed by robots.txt (Fortinet, Goldman, SAS, ZipRecruiter).
   - P/J/A/Getro `posting elsewhere?`: a job id on one of their pages (CTC's job lists, Tower's internships page), on
     their own job list (the sitemaps of Dropbox, Pinterest, Fidelity, GM, Nutanix, ServiceNow, Uber, American
     Family and PayPal's Eightfold copy; Akuna's job file, through Chrome), in archive.org's copies or in Getro's copy, that
@@ -262,6 +263,11 @@ Rules for changing things: CLAUDE.md.
     (TikTok's 3,391, ByteDance's 1,309): paging it in 200s lost postings, since postings sharing a sort key come
     back in any order. A longer list is paged, read again until one walk is clean (a steady count, no posting
     twice), up to 3 walks, else the poll fails. Read through Chrome (host group `bytedance`).
+  - added 2026-12-04: indeed_xml {url} (a careers site's own job feed in Indeed's XML format, every posting with its
+    description in one answer: ServiceNow's careers.servicenow.com, where its postings moved from SmartRecruiters on
+    2026-12-03). Place "City, State, Country", category as department, jobtype as employment type. Read through
+    Chrome (host group `servicenow`); the site's sitemap, read daily by moves.py J, is the list a posting missing from
+    the feed would show up against.
   - multi {sources, dedupe, dedupe_titles, twin_ids}: later sources' ids are prefixed with `<checker>:`;
     dedupe_titles skips a later source's role whose title matches an earlier source's apart from case and
     punctuation (two roles one source lists under the same title are both kept);
@@ -330,7 +336,8 @@ Rules for changing things: CLAUDE.md.
     and the requests sent since the last pause. Workday answered 429 to most of its sites on 2026-11-16 and 17, at any
     pace (3 a second from Nov 16): every 429 a Cloudflare challenge (`cf-mitigated: challenge`) to our script.
   - A host group marked `browser: true` (Workday's, since 2026-11-17; `bytedance` since 2026-12-01: lifeattiktok.com,
-    jobs.bytedance.com and joinbytedance.com, at 2 a second, chosen though they answered scripts) is read through one
+    jobs.bytedance.com and joinbytedance.com, at 2 a second, chosen though they answered scripts; `servicenow` since
+    2026-12-04: careers.servicenow.com, whose job pages refuse scripts, at 1 a second) is read through one
     real Google Chrome per run
     (chrome_session.py). The request is built exactly as httpx would send it and sent with fetch() from a Chrome tab
     on its site; the answer (status, final URL, headers, body bytes) becomes the same Resp. Chrome is given every

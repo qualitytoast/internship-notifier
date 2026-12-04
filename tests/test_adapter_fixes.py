@@ -153,22 +153,22 @@ def blank(*parts):
 
 def test_smartrecruiters_group_page_without_groups_is_reported():
     ctx = FetchContext()
-    jobs = replay("servicenow", blank("/ServiceNow/api/groups?page=11"), ctx=ctx)
-    assert 0 < len(jobs) < cassette("servicenow").meta["count"]
+    jobs = replay("servicenow-smartrecruiters", blank("/ServiceNow/api/groups?page=11"), ctx=ctx)
+    assert 0 < len(jobs) < cassette("servicenow-smartrecruiters").meta["count"]
     assert "group page 11 has no groups" in ctx.degraded
     assert "collected 515 postings but the search reports 668" in ctx.degraded
-    assert len(replay("servicenow", blank("/ServiceNow/api/groups?page=11"))) == len(jobs)  # no context: as before
+    assert len(replay("servicenow-smartrecruiters", blank("/ServiceNow/api/groups?page=11"))) == len(jobs)  # no context: as before
 
 
 @pytest.mark.parametrize("page, kept", [(4, 670), (2, 650)])
 def test_smartrecruiters_more_pages_that_run_dry_are_reported_and_jobs_kept(page, kept):
     ctx = FetchContext()
-    jobs = replay("servicenow", blank(f"/ServiceNow/api/more?page={page}&type=location&value=San+Diego"), ctx=ctx)
+    jobs = replay("servicenow-smartrecruiters", blank(f"/ServiceNow/api/more?page={page}&type=location&value=San+Diego"), ctx=ctx)
     assert len(jobs) == kept and "group 'San Diego, CALIFORNIA' ended at" in ctx.degraded
     if page == 2:  # more than the 3% the groups' data-qty allows: still kept, and reported
         assert "collected 650 postings but the page lists 679" in ctx.degraded
         with pytest.raises(CheckerError):  # no context: fails as before
-            replay("servicenow", blank("/ServiceNow/api/more?page=2&type=location&value=San+Diego"))
+            replay("servicenow-smartrecruiters", blank("/ServiceNow/api/more?page=2&type=location&value=San+Diego"))
 
 
 def test_smartrecruiters_search_total_far_above_collected_is_reported():
@@ -176,9 +176,9 @@ def test_smartrecruiters_search_total_far_above_collected_is_reported():
         if "/sr-jobs/search" in e["url"]:
             e["text"] = json.dumps(dict(json.loads(e["text"]), totalFound=1000))
     ctx = FetchContext()
-    assert len(replay("servicenow", inflate, ctx=ctx)) == 679
+    assert len(replay("servicenow-smartrecruiters", inflate, ctx=ctx)) == 679
     assert ctx.degraded == "smartrecruiters:ServiceNow: collected 679 postings but the search reports 1000"
-    for key in ("servicenow", "linkedin"):  # the recorded polls collect more than totalFound: healthy
+    for key in ("servicenow-smartrecruiters", "linkedin"):  # the recorded polls collect more than totalFound: healthy
         ctx = FetchContext()
         assert len(replay(key, ctx=ctx)) == cassette(key).meta["count"] and ctx.degraded is None
 

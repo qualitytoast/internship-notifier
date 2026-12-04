@@ -1,5 +1,30 @@
 # ServiceNow (`servicenow`), and the shared SmartRecruiters adapter
 
+## 2026-12-04: moved off SmartRecruiters; read from the careers site's own feed (`indeed_xml`)
+
+On 2026-12-03 ServiceNow moved its postings to a new hiring system behind careers.servicenow.com. The site says "We've
+updated our job search system, so job alerts created before December 3 may no longer be active"; job ids are now
+`jbr0001754`-style (`/jobs/jbr0001754/finance-intern-undergrad-summer-2027/`). The SmartRecruiters page now says "No
+job postings are currently available" and its search counts 0: the 2026-12-04 run raised `shape` ("hosted career page
+has no job groups"). The talent community is on servicenow.avature.net, which refuses public connections (TLS
+internal error), so it isn't a source.
+
+| | |
+|---|---|
+| Source | `GET https://careers.servicenow.com/jobs/xml/?rss=true`: every posting in one answer, in Indeed's XML format (`<source><job>…`: title, apijobid, date, city/state/country, remotetype, jobtype, category, HTML description). 7.5 MB, 919 postings. |
+| robots.txt | `User-agent: * Allow: /` (2026-12-04). |
+| Scripts | The job pages and `/jobs/` answer scripts 403 (Cloudflare); the feed and `sitemap.xml` answered scripts. Every request to the host goes through the run's Chrome (host group `servicenow`, 1 a second), as TikTok's do. |
+| V1 total | Chrome render of `/jobs/` (no filters): "Displaying 1 to 20 of 919 matching jobs", the same minute as two feed reads of 919, the same ids. The sitemap listed the same 920 ids as the feed the hour before. |
+| Students | 26 student-type roles, 16 match (5 unsure). jobtype is empty for internships, "Regular" otherwise. |
+| Category | Read as the department (the user's choice, 2026-12-04): it rejects "Strategic Operations Intern (Summer 2027 - Masters Degree)" (excluded department 'Business Strategy'; matched as unsure under SmartRecruiters, which gave no department) and makes the Technical Writing internships SWE. |
+| Places | "City, State, Country", "(Fully remote)" after it for remote postings; the placeholder city "[Unknown]" (2 postings) is left out. All 91 places classified: 485 US, 434 elsewhere. |
+| Cost | 1 request, about 2.5 s (SmartRecruiters: 81 requests, about 80 s). |
+| Switch | `internwatch reseed servicenow`: the new ids are a baseline, and the "Now watching ServiceNow" email lists the roles that match. |
+| Moves | The `/jobs/` page links servicenow.avature.net/talentcommunity: the first page check through Chrome takes it as its silent baseline. Another move would show as the feed going empty or stale (`zero`, `drop`, `board quiet`), as sitemap postings the feed lacks (moves.py J) or as a new system on the page (P). |
+
+The rest of this file is the SmartRecruiters research of 2026-10-20, kept for the shared adapter (still used by
+Intuitive, Arista, Comcast's NBCUniversal and others).
+
 **Status:** verified-feed (superset; see Totals)   ·   **Checked:** 2026-10-20
 
 | | |

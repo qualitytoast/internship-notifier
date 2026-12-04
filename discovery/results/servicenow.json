@@ -2,20 +2,20 @@
   "key": "servicenow",
   "name": "ServiceNow",
   "careers_url": "https://careers.servicenow.com/jobs/",
-  "hiring_system": "smartrecruiters (company ServiceNow; careers.servicenow.com is an Umbraco 'jobboard' marketing copy)",
-  "checker": "smartrecruiters",
+  "hiring_system": "careers.servicenow.com's own job feed (Indeed XML) since 2026-12-03, when ServiceNow left SmartRecruiters for a new hiring system behind its Umbraco careers site (talent community on servicenow.avature.net)",
+  "checker": "indeed_xml",
   "settings": {
-    "company": "ServiceNow"
+    "url": "https://careers.servicenow.com/jobs/xml/?rss=true"
   },
-  "feed": "GET https://careers.smartrecruiters.com/ServiceNow + /ServiceNow/api/groups?page=1..16 + /ServiceNow/api/more?type=location&value=<v>&page=N (HTML), unioned with GET https://jobs.smartrecruiters.com/sr-jobs/search?limit=100&company=ServiceNow (JSON, newest 100 + totalFound)",
-  "feed_total": 688,
-  "page_total": 676,
-  "page_total_how": "Playwright render of https://careers.servicenow.com/jobs/ (no filters): 'Displaying 1 to 20 of 676 matching jobs'. SmartRecruiters' own search index (sr-jobs/search totalFound) said 677/678 the same hour. The hosted SmartRecruiters career page sums to 688 (99 location groups, data-qty); my crawl collected 687 unique + 1 found only via sr-jobs/search.",
-  "intern_total": 5,
+  "feed": "GET https://careers.servicenow.com/jobs/xml/?rss=true (every posting in one XML answer, through the run's Chrome: host group servicenow)",
+  "feed_total": 919,
+  "page_total": 919,
+  "page_total_how": "Chrome render of https://careers.servicenow.com/jobs/ (no filters) on 2026-12-04: 'Displaying 1 to 20 of 919 matching jobs', the same minute as two feed reads of 919 each; the site's sitemap.xml listed the same ids (920 the hour before, as the feed).",
+  "intern_total": 26,
   "status": "verified",
-  "robots": "ALLOW (careers.smartrecruiters.com/robots.txt serves an HTML page = no rules; jobs.smartrecruiters.com/robots.txt is 404). api.smartrecruiters.com is BLOCK (Disallow: /) and is not used.",
-  "notes": "Hosted career page is a superset of the site: all 20 jobs on the site's first page and 98 of the 99 newest search results were in the crawl (the 99th was dropped by unstable ordering inside a location group). The remaining ~11 extra postings (688 vs 676/677) could not be identified within the request budget. Crawl = 57 requests. careers.servicenow.com answers plain clients with a Cloudflare challenge (403), so its Umbraco GetJobs is not usable.",
+  "robots": "ALLOW (careers.servicenow.com/robots.txt: User-agent: * Allow: /, 2026-12-04).",
+  "notes": "Until 2026-12-03 read from SmartRecruiters (careers.smartrecruiters.com/ServiceNow, ~80 s and 81 requests); that page then said 'No job postings are currently available' and its search counted 0. The feed holds title, apijobid (jbr…, the id in the job's link), date, city/state/country, remotetype, jobtype (empty for internships), category and the HTML description. The site's job pages answer scripts 403 (Cloudflare); the feed and sitemap answered scripts, and every request to the host goes through Chrome.",
   "blocked_reason": "",
   "fallback": "",
-  "checked_at": "2026-10-20T00:35:00Z"
+  "checked_at": "2026-12-04T15:30:00Z"
 }

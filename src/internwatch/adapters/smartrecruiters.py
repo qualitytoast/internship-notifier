@@ -1,7 +1,7 @@
 """SmartRecruiters, through the company's hosted career page (the official Posting API host,
 api.smartrecruiters.com, disallows all crawlers in robots.txt, so it is never used).
 
-settings: company: ServiceNow     (identifier in careers.smartrecruiters.com/<company>)
+settings: company: Intuitive      (identifier in careers.smartrecruiters.com/<company>)
           ignore_search_total: true   the search's totalFound isn't compared (Western Digital's counts 325 and
                                       lists only the newest 100); the page's own count still is
           watch_ids: [744000152261929, …]   postings read one by one, from their own page: Western Digital's page
@@ -31,7 +31,7 @@ settings: company: ServiceNow     (identifier in careers.smartrecruiters.com/<co
 Detail: GET https://jobs.smartrecruiters.com/<company>/<id>-<slug>  (schema.org microdata)
 A group page without groups, a group whose "more" pages run dry before its data-qty, fewer postings than the groups'
 data-qty, or fewer than 95% of the search's totalFound marks the poll degraded (the jobs read are kept).
-See discovery/notes/servicenow.md.
+See discovery/notes/servicenow.md (ServiceNow read it until 2026-12-03).
 
 A hosted page that is one flat list instead (Arista's: ul.js-openings-load[data-more] holding li.opening-job, no
 groups; until 2026-11-20 nothing was read from it, and only the search's 98 of its 218 postings were stored):

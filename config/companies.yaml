@@ -372,10 +372,9 @@ companies:
   name: ServiceNow
   category: software
   careers_url: ['https://careers.servicenow.com/jobs/', 'https://careers.servicenow.com/jobs/?search=intern&pagesize=20#results']
-  checker: smartrecruiters
-  settings: {company: ServiceNow}
-  verified: {page_total: 676, explained: 'Hosted career page is a superset of the site: all 20 jobs on the site''s first page and 98
-      of the 99 newest search results were in the crawl (the 99th was dropped by unstable ordering inside a location group).'}
+  checker: indeed_xml
+  settings: {url: 'https://careers.servicenow.com/jobs/xml/?rss=true'}
+  verified: {page_total: 919}
 - key: workday
   name: Workday
   category: software

@@ -14,7 +14,7 @@ from internwatch.models import FetchError, ShapeError
 
 from conftest import REPO
 
-CAS = REPO / "tests" / "fixtures" / "cassettes" / "servicenow-feed.json.gz"
+CAS = REPO / "tests" / "fixtures" / "cassettes" / "servicenow.json.gz"
 URL = "https://careers.servicenow.com/jobs/xml/?rss=true"
 
 
