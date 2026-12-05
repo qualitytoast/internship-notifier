@@ -120,6 +120,56 @@ def test_shopify_page_with_neither_list_is_a_shape_error():
         get_checker("shopify").fetch(FakeHttp({PAGE: page({"content": {}})}), {}, FetchContext())
 
 
+def rmx_page(parts: dict) -> str:
+    """shopify.com/careers as rebuilt on 2026-12-05: component props in one rmx-data JSON script."""
+    return (f'<script type="application/json" id="rmx-data">{json.dumps({"h": parts})}</script>'
+            '<script type="module" src="https://shopify-assets.shopifycdn.com/x/remix3/careers.client.js"></script>')
+
+
+def browser(roles) -> dict:
+    return {"exportName": "RoleBrowser", "moduleUrl": "https://x/RoleBrowser.js", "props": {"roles": roles}}
+
+
+def test_shopify_reads_the_rmx_page_and_the_feed():
+    role = {**ROLE, "description": "Build things.", "disciplineSlug": "engineering", "quests": ["product"]}
+    programs = {"exportName": "EmergingTalent", "props": {"content": {"programs": [{"title": "Dev Degree"}]}}}
+    ctx = FetchContext()
+    html = rmx_page({"h1": {"exportName": "VideoLayer", "props": {}}, "h2": browser([role]), "h3": programs})
+    jobs = get_checker("shopify").fetch(FakeHttp({PAGE: html, FEED: FEED_XML}), {}, ctx)
+    assert ctx.degraded is None and len(jobs) == 1
+    j = jobs[0]
+    assert (j.id, j.title, j.department, j.location) == ("1affb074", "Software Engineer, Intern", "Engineering",
+                                                         "Remote (Canada; Americas)")
+    assert j.url == "https://www.shopify.com/careers/software-engineer-intern_1affb074"
+    assert (j.employment_type, j.posted) == ("INTERNSHIP", "2026-10-15")
+
+
+def test_shopify_rmx_page_with_no_roles_listed_reads_zero_jobs():
+    assert get_checker("shopify").fetch(FakeHttp({PAGE: rmx_page({"h": browser([])}), FEED: FEED_XML}), {},
+                                        FetchContext()) == []
+
+
+@pytest.mark.parametrize("parts, match", [
+    ({"h1": {"exportName": "VideoLayer", "props": {}}}, "0 RoleBrowser"),
+    ({"h1": browser([ROLE]), "h2": browser([ROLE])}, "2 RoleBrowser"),
+    ({"h1": {"exportName": "RoleBrowser", "props": {"jobs": [ROLE]}}}, "no roles list"),
+])
+def test_shopify_rmx_page_without_one_roles_list_is_a_shape_error(parts, match):
+    with pytest.raises(ShapeError, match=match):
+        get_checker("shopify").fetch(FakeHttp({PAGE: rmx_page(parts), FEED: FEED_XML}), {}, FetchContext())
+
+
+def test_shopify_rmx_data_that_is_not_json_is_a_shape_error():
+    html = '<script type="application/json" id="rmx-data">{"h": </script>'
+    with pytest.raises(ShapeError, match="rmx-data is not JSON"):
+        get_checker("shopify").fetch(FakeHttp({PAGE: html}), {}, FetchContext())
+
+
+def test_shopify_page_with_no_known_layout_is_a_shape_error():
+    with pytest.raises(ShapeError, match="neither rmx-data RoleBrowser roles nor streamController"):
+        get_checker("shopify").fetch(FakeHttp({PAGE: "<html><body>Careers</body></html>"}), {}, FetchContext())
+
+
 # ---------------------------------------------------------------------------------------------
 # sources added by the audit
 

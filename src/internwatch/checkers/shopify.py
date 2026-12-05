@@ -1,5 +1,11 @@
-"""Shopify: every posting is embedded in shopify.com/careers (React Router "turbo-stream" loader data).
+"""Shopify: every posting is embedded in shopify.com/careers.
 
+GET https://www.shopify.com/careers → <script type="application/json" id="rmx-data">{"h": {<hash>: {exportName,
+  moduleUrl, props}}}</script>   (since 2026-12-05, the page's "remix3" rebuild)
+  the component with exportName "RoleBrowser" has props.roles[] = {id, title, location, locations[], discipline,
+  disciplineSlug, description, quests[], href}: the same fields as the roles[] below, read the same way. Other
+  components (EmergingTalent's program cards, videos) are not postings and are not read.
+or, as the page was before (React Router "turbo-stream" loader data), checked when rmx-data holds no roles:
 GET https://www.shopify.com/careers → window.__reactRouterContext.streamController.enqueue("<chunk>")
   chunk line 1 = a flat JSON array; value 0 is the root; dict keys "_N" name flat[N]; ints point into the array
   root.loaderData["($locale)/careers"].roles[] = {id, title, location, locations[], discipline, href}    (since Oct 2026)
@@ -22,10 +28,11 @@ import unicodedata
 import xml.etree.ElementTree as ET
 
 from ..adapters.base import Checker, degrade, iso_date, join_locations, need, register
-from ..models import CheckerError, Job
+from ..models import CheckerError, Job, ShapeError
 
 PAGE = "https://www.shopify.com/careers"
 FEED = "https://www.shopify.com/careers/feed.xml"
+RMX = re.compile(r'<script[^>]*\bid="rmx-data"[^>]*>(.*?)</script>', re.S)
 ENQUEUE = re.compile(r'streamController\.enqueue\(("(?:[^"\\]|\\.)*")\)', re.S)
 CONST = {-1: None, -2: float("nan"), -3: float("-inf"), -4: -0.0, -5: None, -6: float("inf"), -7: None}
 
@@ -70,12 +77,15 @@ class Shopify(Checker):
     type = "shopify"
 
     def describe(self, s):
-        return f"GET {PAGE} (embedded loader data, every posting) + {FEED} (level, date)"
+        return f"GET {PAGE} (embedded page data, every posting) + {FEED} (level, date)"
 
     def fetch(self, http, s, ctx=None):
         html = http.get_text(PAGE, headers={"Accept": "text/html"})
+        roles = self._rmx_roles(html)
+        if roles is not None:
+            return self._roles(http, roles, ctx)
         chunks = [json.loads(m.group(1)) for m in ENQUEUE.finditer(html)]
-        need(chunks, "shopify: no streamController.enqueue(...) data on /careers")
+        need(chunks, "shopify: neither rmx-data RoleBrowser roles nor streamController.enqueue(...) data on /careers")
         flat = json.loads(chunks[0].split("\n", 1)[0])
         need(isinstance(flat, list) and flat, "shopify: turbo-stream root is not an array")
         root = decode_turbo_stream(flat)
@@ -104,6 +114,27 @@ class Shopify(Checker):
                             department=" / ".join(x for x in (fields.get("Discipline"), fields.get("Subdiscipline")) if x)))
         need(jobs or not rows, "shopify: postings present but none parsed")
         return jobs
+
+    @staticmethod
+    def _rmx_roles(html: str) -> list | None:
+        """The RoleBrowser's roles in the rmx-data JSON; None when the page has no rmx-data (the older layouts).
+
+        A page with rmx-data but no RoleBrowser roles list is a shape error, not a fallback: a rebuilt page that
+        dropped or renamed the list must alert rather than read as some other layout."""
+        m = RMX.search(html)
+        if not m:
+            return None
+        try:
+            data = json.loads(m.group(1))
+        except ValueError as e:
+            raise ShapeError(f"shopify: rmx-data is not JSON ({e})") from None
+        parts = (data.get("h") if isinstance(data, dict) else None) or {}
+        browsers = [p.get("props") or {} for p in parts.values() if isinstance(p, dict)
+                    and p.get("exportName") == "RoleBrowser"]
+        need(len(browsers) == 1, f"shopify: rmx-data has {len(browsers)} RoleBrowser components (expected 1)")
+        roles = browsers[0].get("roles")
+        need(isinstance(roles, list), "shopify: rmx-data RoleBrowser has no roles list")
+        return roles
 
     def _roles(self, http, roles: list, ctx) -> list[Job]:
         feed = self._feed(http, ctx)
