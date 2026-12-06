@@ -2589,7 +2589,7 @@ companies:
 - key: persona-ai
   name: Persona AI
   category: robotics
-  careers_url: ['https://persona.ai/']
+  careers_url: ['https://persona.ai/careers/', 'https://persona.ai/']
   checker: ashby
   settings: {board: persona.ai}
   verified: {page_total: 23}
