@@ -697,8 +697,11 @@ companies:
   category: software
   careers_url: ['https://www.smartsheet.com/careers-list', 'https://www.smartsheet.com/careers-list?location=&department=&position=intern']
   checker: greenhouse
-  settings: {board: smartsheet}
-  verified: {page_total: 92}
+  settings:
+    boards: [smartsheet, smartsheetjobads, smartsheetur]
+    missing_ok: true
+  verified: {page_total: 92, feed: 'GET https://boards-api.greenhouse.io/v1/boards/{smartsheet,smartsheetjobads,smartsheetur}/jobs',
+    explained: the careers page lists the main board; the internships are on smartsheetjobads and smartsheetur}
 - key: pitchbook
   name: PitchBook
   category: fintech

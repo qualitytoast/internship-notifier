@@ -263,6 +263,12 @@ OVERRIDES: dict[str, dict] = {
         "feed": "GET https://boards-api.greenhouse.io/v1/boards/{klaviyo,klaviyocampus}/jobs + "
                 "GET https://api.ashbyhq.com/posting-api/job-board/f40d14d9-07f4-403d-802b-37453deccf0a", "explained":
         "the careers page lists the main board (159); internships and co-ops are on a second board, klaviyocampus"}},
+    # Smartsheet's 2027 internships are only on two side boards SimplifyJobs links to (8 Dec 2026): 5 SWE/PM interns
+    # on smartsheetjobads and smartsheetur, none on the main board
+    "smartsheet": {"settings": {"boards": ["smartsheet", "smartsheetjobads", "smartsheetur"], "missing_ok": True},
+                   "verified": {"feed": "GET https://boards-api.greenhouse.io/v1/boards/{smartsheet,smartsheetjobads,smartsheetur}/jobs",
+                                "explained": "the careers page lists the main board; the internships are on smartsheetjobads "
+                                             "and smartsheetur"}},
     "toast": {"settings": {"boards": ["toast", "toastcampus"], "missing_ok": True},
               "verified": {"feed": "GET https://boards-api.greenhouse.io/v1/boards/{toast,toastcampus}/jobs"}},
     "twilio": {"settings": {"boards": ["twilio", "twiliostudents"], "missing_ok": True},
