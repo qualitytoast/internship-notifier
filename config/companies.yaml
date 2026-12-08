@@ -3473,20 +3473,12 @@ companies:
   name: Nasdaq
   category: fintech
   careers_url: ['https://www.nasdaq.com/about/careers']
-  checker: multi
+  checker: greenhouse
   settings:
-    dedupe: true
-    twin_ids: true
-    match_urls: [nasdaq.wd1.myworkdayjobs.com, greenhouse.io/nasdaq/, 'greenhouse.io/embed/job_app?for=nasdaq']
-    sources:
-    - checker: workday
-      settings: {host: nasdaq.wd1.myworkdayjobs.com, tenant: nasdaq, site: Global_External_Site}
-    - checker: workday
-      settings: {host: nasdaq.wd1.myworkdayjobs.com, tenant: nasdaq, site: job_postings}
-    - checker: greenhouse
-      settings: {board: nasdaq}
-  verified: {page_total: 197, explained: 'Its 2 Workday sites listed 197 postings on 2026-11-12, 1 of them a requisition an earlier
-      site already lists, which is read once.'}
+    board: nasdaq
+    match_urls: [nasdaq.wd1.myworkdayjobs.com]
+  verified: {page_total: null, explained: 'Nasdaq moved its postings from Workday to this Greenhouse board on 6-7 Dec 2026; its careers
+      page refuses scripts, so it can''t be counted', feed: 'GET https://boards-api.greenhouse.io/v1/boards/nasdaq/jobs'}
   round: added
 - key: snap
   name: Snap
@@ -4240,22 +4232,6 @@ companies:
     - checker: taleo_tbe
       settings: {server: phf.tbe.taleo.net, dc: phf02, org: COSTCO, cws: 41}
   verified: {page_total: 88}
-  round: added
-- key: best-buy
-  name: Best Buy
-  category: retail
-  careers_url: ['https://jobs.bestbuy.com/bby', 'https://jobs.bestbuy.com/']
-  checker: multi
-  settings:
-    dedupe: true
-    twin_ids: true
-    match_urls: [jobs.bestbuy.com, bestbuycanada.wd3.myworkdayjobs.com]
-    sources:
-    - checker: servicenow
-      settings: {host: jobs.bestbuy.com, portal: bby, page: all_jobs, widget: dd786d721b71b010b4c011f18c4bcb87}
-    - checker: workday
-      settings: {host: bestbuycanada.wd3.myworkdayjobs.com, tenant: bestbuycanada, site: BestBuyCA_Career}
-  verified: {page_total: 1820}
   round: added
 - key: paramount
   name: Paramount

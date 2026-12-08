@@ -1,6 +1,6 @@
 # InternWatch
 
-Watches 433 companies' careers sites (432 polled; Wayfair blocked: its site refuses automated clients; 236 of them
+Watches 432 companies' careers sites (431 polled; Wayfair blocked: its site refuses automated clients; 235 of them
 added in November and December 2026 and checked in the added round, see Internals) through their
 hiring systems' official feeds and emails new internships that pass `config/filters.yaml`. Python 3.12+,
 httpx, SQLite. Per-company checkers and evidence: COVERAGE.md. Freshman/sophomore programs: UNDERCLASSMEN.md.
@@ -257,7 +257,7 @@ Rules for changing things: CLAUDE.md.
     org and cws identify the site), oleeo {host, feeds | pages} (campus boards: Bank of America's feeds, Morgan
     Stanley's pages, at robots.txt's 10 s), job_sitemap {sitemap, job_url, job_page} (a site whose sitemap is its only
     list a script may read, titles from the addresses: Sandisk, whose new student roles' pages give title, place and
-    date; ADP), servicenow {host, portal, page, widget} (Best Buy's portal: one call lists every job)
+    date; ADP), servicenow {host, portal, page, widget} (Best Buy's portal: one call lists every job; unused since Best Buy was removed on 2026-12-08)
   - added 2026-12-01: lifeattiktok {site: tiktok | bytedance} (ByteDance's own hiring system: TikTok's
     lifeattiktok.com and ByteDance's joinbytedance.com). The whole list is one answer of up to 5,000 postings
     (TikTok's 3,391, ByteDance's 1,309): paging it in 200s lost postings, since postings sharing a sort key come

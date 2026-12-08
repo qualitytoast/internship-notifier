@@ -191,11 +191,11 @@ def test_avature_job_page_gives_the_real_title_place_and_date():
     assert "seeking an intern" in job.snippet
 
 
-# ServiceNow (Best Buy) -------------------------------------------------------------------------------------
+# ServiceNow (Best Buy's recording; Best Buy was removed 2026-12-08) ----------------------------------------
 
 def test_servicenow_list_is_the_whole_site_by_its_own_count():
     ctx = FetchContext()
-    jobs = replay("best-buy", "servicenow", source("best-buy", "servicenow"), ctx=ctx)
+    jobs = replay("servicenow-bestbuy", "servicenow", source("servicenow-bestbuy", "servicenow"), ctx=ctx)
     assert len(jobs) == ctx.reported_total and len(jobs) > 1000
     assert all(j.url.endswith(f"req_id={j.id}") and j.location.endswith("United States") for j in jobs)
 
@@ -204,7 +204,7 @@ def test_servicenow_portal_page_without_its_token_fails():
     def no_token(e):
         e["text"] = re.sub(r"g_ck\s*=\s*['\"][0-9a-f]+['\"]", "", e["text"])
     with pytest.raises(ShapeError, match="session token"):
-        replay("best-buy", "servicenow", source("best-buy", "servicenow"), edit=where("bby?id=all_jobs", no_token))
+        replay("servicenow-bestbuy", "servicenow", source("servicenow-bestbuy", "servicenow"), edit=where("bby?id=all_jobs", no_token))
 
 
 def test_servicenow_list_shorter_than_its_count_fails():
@@ -213,7 +213,7 @@ def test_servicenow_list_shorter_than_its_count_fails():
         d["result"]["data"]["total_count"] = int(d["result"]["data"]["total_count"]) + 1
         e["text"] = json.dumps(d)
     with pytest.raises(ShapeError, match="pagination incomplete"):
-        replay("best-buy", "servicenow", source("best-buy", "servicenow"), edit=where("/api/now/sp/widget/", more))
+        replay("servicenow-bestbuy", "servicenow", source("servicenow-bestbuy", "servicenow"), edit=where("/api/now/sp/widget/", more))
 
 
 # Jibe: a giant site's slice ------------------------------------------------------------------------------

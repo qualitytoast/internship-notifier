@@ -263,6 +263,14 @@ OVERRIDES: dict[str, dict] = {
         "feed": "GET https://boards-api.greenhouse.io/v1/boards/{klaviyo,klaviyocampus}/jobs + "
                 "GET https://api.ashbyhq.com/posting-api/job-board/f40d14d9-07f4-403d-802b-37453deccf0a", "explained":
         "the careers page lists the main board (159); internships and co-ops are on a second board, klaviyocampus"}},
+    # Nasdaq left Workday for Greenhouse on 6-7 Dec 2026: both Workday sites answer S22 "permission denied" and redirect
+    # to Workday's maintenance page; 119 of the board's 124 postings carry the Workday requisition numbers. The Workday
+    # host stays a match_url so SimplifyJobs rows that still link old Workday postings remain Nasdaq's (8 Dec 2026)
+    "nasdaq": {"checker": "greenhouse",
+               "settings": {"board": "nasdaq", "match_urls": ["nasdaq.wd1.myworkdayjobs.com"]},
+               "verified": {"page_total": None, "feed": "GET https://boards-api.greenhouse.io/v1/boards/nasdaq/jobs",
+                            "explained": "Nasdaq moved its postings from Workday to this Greenhouse board on 6-7 Dec "
+                                         "2026; its careers page refuses scripts, so it can't be counted"}},
     # Smartsheet's 2027 internships are only on two side boards SimplifyJobs links to (8 Dec 2026): 5 SWE/PM interns
     # on smartsheetjobads and smartsheetur, none on the main board
     "smartsheet": {"settings": {"boards": ["smartsheet", "smartsheetjobads", "smartsheetur"], "missing_ok": True},

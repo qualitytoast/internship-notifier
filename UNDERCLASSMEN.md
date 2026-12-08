@@ -113,13 +113,13 @@ rows are yours.
 
 ## No dedicated program found
 
-These 358 companies have no freshman/sophomore program in any source above. Their regular internships still
+These 357 companies have no freshman/sophomore program in any source above. Their regular internships still
 come through, and any whose posting or description names freshmen or sophomores is tagged `freshman/sophomore`.
 
 1Password, Abridge, Addepar, Adobe, ADP, Affirm, Airbnb, Akamai, Allen Institute for AI (Ai2), Allstate, AllTrails,
 Altruist, AMD, American Family Insurance, Amperity, Analog Devices, Anchorage Digital, Anyscale, Appian, Apple,
 Applied Intuition, Applied Materials, Apptronik, AQR, Arcesium, Arista Networks, Asana, AT&T, athenahealth, Atlassian,
-Aurora Innovation, Autodesk, BambooHR, Bandwidth, Base Power, Baseten, Bedrock Robotics, Benchling, Best Buy,
+Aurora Innovation, Autodesk, BambooHR, Bandwidth, Base Power, Baseten, Bedrock Robotics, Benchling,
 Betterment, BILL, BlackRock, Block, Booking.com, Bot Auto, Box, Braze, Brevan Howard, Brex, Bugcrowd, ByteDance, C3 AI, Cadence
 Design Systems, Capstone DC, Capstone Investment Advisors, Carbon Robotics, Cartesia, CCC Intelligent Solutions,
 Censys, Cerebras, Chan Zuckerberg Initiative, Charles Schwab, Checkr, Chewy, Chime, Ciena, Circle, Cisco, Clay,
