@@ -3270,7 +3270,7 @@ companies:
     match_urls: [copart.wd12.myworkdayjobs.com]
     sources:
     - checker: workday
-      settings: {host: copart.wd12.myworkdayjobs.com, tenant: copart, site: Copart}
+      settings: {host: copart.wd12.myworkdayjobs.com, tenant: copart, site: Copart, unlinked_ok: 6}
     - checker: workday
       settings: {host: copart.wd12.myworkdayjobs.com, tenant: copart, site: NPACareers}
   verified: {page_total: 440, explained: 'Its 2 Workday sites listed 438 postings on 2026-11-12, 1 of them a requisition an earlier
