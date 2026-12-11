@@ -247,7 +247,7 @@ liveness:                        # boards that go dead, get abandoned or are rep
     - {company: akuna-capital, checker: greenhouse, settings: {board: optionstrading201course}}
     - {company: akuna-capital, checker: ripplematch, settings: {company_id: 904}}
     - {company: american-family, checker: workday,
-       settings: {host: amfam.wd1.myworkdayjobs.com, tenant: amfam, sites: [AmFam-Private, Agent-Staff-Private]}}
+       settings: {host: amfam.wd1.myworkdayjobs.com, tenant: amfam, site: Agent-Staff-Private}}
     - {company: chicago-trading-company, checker: greenhouse, settings: {board: ctccampusboard}}
     - {company: expedia, checker: ripplematch, settings: {company_id: 1153}}
     - {company: hudson-river-trading, checker: greenhouse, settings: {board: hrtcampus}}

@@ -418,7 +418,7 @@ companies:
     - checker: ripplematch
       settings: {company_id: 676}
     - checker: workday
-      settings: {host: paloaltonetworks.wd5.myworkdayjobs.com, tenant: paloaltonetworks, site: hidden-private-pawn-temp-gateway-147258369}
+      settings: {host: paloaltonetworks.wd5.myworkdayjobs.com, tenant: paloaltonetworks, site: v3d8g2l6s9y4x1m7}
   verified: {page_total: 1320, explained: 'Workday is complete: Radancy drops ~111 postings incl.; the unlinked hidden Workday site
       is read too'}
 - key: applied-intuition
@@ -990,7 +990,7 @@ companies:
   settings:
     host: amfam.wd1.myworkdayjobs.com
     tenant: amfam
-    sites: [AmFamGroupInternCareers, Careers]
+    sites: [AmFamGroupInternCareers, Careers, AmFam-Private]
   verified: {page_total: 56}
 - key: zendesk
   name: Zendesk

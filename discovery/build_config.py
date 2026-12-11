@@ -208,7 +208,8 @@ OVERRIDES: dict[str, dict] = {
         {"checker": "ripplematch", "settings": {"company_id": 865}}]}},
     # Workday's robots.txt for this tenant disallows the HTML site (/panwexternalcareers/) but not the CXS JSON
     # API, the only complete source (the Radancy front drops every intern posting); see notes/palo-alto-networks.md
-    # plus the unlinked hidden Workday site the October 2026 audit found (its twins of main-site postings are skipped)
+    # plus the unlinked hidden Workday site the October 2026 audit found (its twins of main-site postings are skipped),
+    # renamed from hidden-private-pawn-temp-gateway-147258369 on 2026-12-11 (the old name answers 404)
     "palo-alto-networks": {"checker": "multi", "verified": {"explained":
         "Workday is complete: Radancy drops ~111 postings incl.; the unlinked hidden Workday site is read too"},
         "settings": {"dedupe": True, "sources": [
@@ -216,7 +217,7 @@ OVERRIDES: dict[str, dict] = {
                                             "tenant": "paloaltonetworks", "site": "panwexternalcareers"}},
         {"checker": "ripplematch", "settings": {"company_id": 676}},
         {"checker": "workday", "settings": {"host": "paloaltonetworks.wd5.myworkdayjobs.com",
-                                            "tenant": "paloaltonetworks", "site": "hidden-private-pawn-temp-gateway-147258369"}}]}},
+                                            "tenant": "paloaltonetworks", "site": "v3d8g2l6s9y4x1m7"}}]}},
     # the board answers 404 (switched off); the instabase checker also watches the careers page for a move
     "instabase": {"checker": "instabase", "settings": {"board": "instabase", "missing_ok": True,
                                                        "page": "https://www.instabase.com/careers/jobs"}},
@@ -271,6 +272,16 @@ OVERRIDES: dict[str, dict] = {
                "verified": {"page_total": None, "feed": "GET https://boards-api.greenhouse.io/v1/boards/nasdaq/jobs",
                             "explained": "Nasdaq moved its postings from Workday to this Greenhouse board on 6-7 Dec "
                                          "2026; its careers page refuses scripts, so it can't be counted"}},
+    # American Family posted its only Summer 2027 Software Engineering intern (R39666) on the hidden AmFam-Private
+    # site, which the daily parallel read had watched since Oct 24 (11 Dec 2026)
+    "american-family": {"settings": {"host": "amfam.wd1.myworkdayjobs.com", "tenant": "amfam",
+                                     "sites": ["AmFamGroupInternCareers", "Careers", "AmFam-Private"]}},
+    # Copart's main site lists a few postings without a link: up to 6 are skipped quietly (9 Dec 2026)
+    "copart": {"settings": {"dedupe": True, "twin_ids": True, "match_urls": ["copart.wd12.myworkdayjobs.com"], "sources": [
+        {"checker": "workday", "settings": {"host": "copart.wd12.myworkdayjobs.com", "tenant": "copart", "site": "Copart",
+                                            "unlinked_ok": 6}},
+        {"checker": "workday", "settings": {"host": "copart.wd12.myworkdayjobs.com", "tenant": "copart",
+                                            "site": "NPACareers"}}]}},
     # Smartsheet's 2027 internships are only on two side boards SimplifyJobs links to (8 Dec 2026): 5 SWE/PM interns
     # on smartsheetjobads and smartsheetur, none on the main board
     "smartsheet": {"settings": {"boards": ["smartsheet", "smartsheetjobads", "smartsheetur"], "missing_ok": True},
