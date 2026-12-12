@@ -17,7 +17,8 @@
       {
         "checker": "greenhouse",
         "settings": {
-          "board": "drivewealth"
+          "board": "drivewealth",
+          "missing_ok": true
         }
       },
       {
@@ -37,7 +38,7 @@
   "blocked_reason": "",
   "fallback": "",
   "robots": "boards-api.greenhouse.io/robots.txt checked before every request (discovery/robots/boards-api.greenhouse.io.txt)",
-  "notes": "Two boards: GET https://boards-api.greenhouse.io/v1/boards/drivewealth/jobs + GET https://api.ashbyhq.com/posting-api/job-board/drivewealth; a later board's posting with an earlier one's id or title is skipped. Page count: the board's own API is the only list a script can read.",
+  "notes": "Two boards: GET https://boards-api.greenhouse.io/v1/boards/drivewealth/jobs + GET https://api.ashbyhq.com/posting-api/job-board/drivewealth; a later board's posting with an earlier one's id or title is skipped. The Greenhouse board answers 404 since 2026-12-11 (Ashby carries the postings): it is read with missing_ok, so it counts as empty and is read again if it comes back. Page count: the board's own API is the only list a script can read.",
   "checked_at": "2026-11-09",
   "source": "added",
   "round": "added",

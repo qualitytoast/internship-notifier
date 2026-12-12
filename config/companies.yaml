@@ -2029,7 +2029,7 @@ companies:
     match_urls: [greenhouse.io/drivewealth/, 'greenhouse.io/embed/job_app?for=drivewealth', ashbyhq.com/drivewealth/]
     sources:
     - checker: greenhouse
-      settings: {board: drivewealth}
+      settings: {board: drivewealth, missing_ok: true}
     - checker: ashby
       settings: {board: drivewealth}
   verified: {page_total: null}

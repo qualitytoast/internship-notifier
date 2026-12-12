@@ -217,10 +217,15 @@ def _simplify_finds(memdb, jobs) -> dict:
             for t, u in ASHBY.items()}
 
 
+# DriveWealth as recorded in November 2026, when its Ashby board repeated every Greenhouse posting (the Greenhouse
+# board answers 404 since 2026-12-11, so drivewealth.json.gz no longer shows twins)
+TWINS = "drivewealth-twins"
+
+
 def test_multi_twin_ids_finds_simplify_rows_that_link_the_dropped_copy(memdb):
-    base = {k: v for k, v in cassette("drivewealth").meta["settings"].items() if k != "twin_ids"}
-    plain = replay("drivewealth", settings=base)
-    twins = replay("drivewealth", settings={**base, "twin_ids": True})
+    base = {k: v for k, v in cassette(TWINS).meta["settings"].items() if k != "twin_ids"}
+    plain = replay(TWINS, settings=base)
+    twins = replay(TWINS, settings={**base, "twin_ids": True})
     assert [j.id for j in twins] == [j.id for j in plain] and len(plain) == 27      # the same jobs are kept
     assert not any("twin_ids" in j.extra for j in plain)                                # as before
     assert sum(len(j.extra.get("twin_ids", [])) for j in twins) == 27                  # every Ashby copy, once
@@ -244,11 +249,11 @@ def test_multi_twin_ids_adds_a_copy_seen_later_to_the_stored_job(memdb):
 def test_multi_twin_ids_counts_a_board_that_only_repeats_another_as_its_own():
     from internwatch import liveness
     from internwatch.health import Outcome
-    base = {k: v for k, v in cassette("drivewealth").meta["settings"].items() if k != "twin_ids"}
+    base = {k: v for k, v in cassette(TWINS).meta["settings"].items() if k != "twin_ids"}
 
     def boards(settings):
         c = Company(key="drivewealth", name="DriveWealth", category="", careers_url=[], checker="multi", settings=settings)
-        o = Outcome(company=c, jobs=replay("drivewealth", settings=settings))
+        o = Outcome(company=c, jobs=replay(TWINS, settings=settings))
         return (sorted(liveness.source_counts(c, o).values()),
                 sorted((what, len(jobs)) for what, jobs in liveness.boards(c, o).values()))
     # as before: every Ashby posting is a copy of a Greenhouse one, so the Ashby board looked empty (quiet in 45 days)
