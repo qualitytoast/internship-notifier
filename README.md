@@ -8,8 +8,8 @@ Rules for changing things: CLAUDE.md.
 
 ## Running it
 - **In use:** run `.venv/bin/internwatch run --daily` by hand each morning (about 40 min: 38 on 2026-11-19, the
-  original companies 21 and the added round 17; about 15 to 20 min more on the four mornings a week when one giant
-  store site gets its weekly full read, as Walmart's on 2026-11-18). Every company gets a full scan; failed ones are
+  original companies 21 and the added round 17; the four giant store sites' weekly full reads, 11 to 19 min each,
+  are off since 2026-12-13). Every company gets a full scan; failed ones are
   retried once later in the same run. Then ONE email goes out: `[InternWatch] <date>:
   N new: Co (n)…` (or "no new roles"), plus untracked-company roles, every open alert and the coverage table.
   `run --daily --emails-only` sends whatever earlier runs couldn't send, without checking any site.
@@ -166,9 +166,10 @@ Rules for changing things: CLAUDE.md.
   is read every run for its interns (10 requests) and in full weekly (244); T-Mobile's `alumni` site weekly (87), since it
   has no intern worker type. The four giant store sites of the added round (Walmart, CVS Health, Target, Lowe's: 13,000
   to 20,000 jobs each, nearly all store roles) are read the same way: every morning their student roles as the company's
-  own check (an intern job family or worker type, or a search for "intern": 2 to 11 requests), and the whole site once
-  a week as a watched board, one site a morning (660 to 1,030 requests, 11 to 21 minutes). A matching role outside the
-  student label reaches you as a `posting elsewhere?` alert within a week. A weekly read starts only if the time left
+  own check (an intern job family or worker type, or a search for "intern": 2 to 11 requests). Their whole sites were also
+  read once a week as watched boards (660 to 1,030 requests, 11 to 21 minutes each), which alerted on a matching role
+  outside the student label; those reads are off since 2026-12-13 (commented out in `liveness.watch_boards`; 12 alerts in
+  four weeks, none kept), so such a role now reaches you only if a list InternWatch reads carries it. A weekly read starts only if the time left
   covers its last read. Costco's warehouse site (19,300 jobs, 17,400 of them in its warehouses) is read every morning
   for its other categories and an "intern" search (2 requests) and has no weekly whole read: that is 194 pages at the
   5 s its robots.txt asks for, and the filters reject warehouse and depot roles; its technology jobs are on its IT site,

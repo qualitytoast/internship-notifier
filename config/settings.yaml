@@ -27,8 +27,9 @@ schedule:
       blocked_scan_seconds: 300  # backup checks of the added companies whose careers page refuses scripts (~40 s on
                                  # 2026-11-19, then 150 s allowed; their 29 careers pages read through Chrome from
                                  # 2026-11-19, liveness.chrome_pages, add about 80 s)
-      watch_seconds: 1800        # their watched boards, incl. one giant store site's weekly full read (Walmart's took
-                                 # 20.5 min on 2026-11-13; a weekly read starts only with 1.15 times that left)
+      watch_seconds: 1800        # their watched boards, incl. one giant store site's weekly full read when one is on
+                                 # (off since 2026-12-13; Walmart's took 20.5 min on 2026-11-13; a weekly read starts
+                                 # only with 1.15 times that left)
 
 health:
   alert_after_failures: 2        # consecutive failed polls before a health email (retries happen first)
@@ -180,14 +181,16 @@ liveness:                        # boards that go dead, get abandoned or are rep
     - {company: mercor, name: RippleMatch, checker: ripplematch, settings: {company_id: 1158}}
     - {company: snap, name: RippleMatch, checker: ripplematch, settings: {company_id: 1111}}
     - {company: verizon, name: RippleMatch, checker: ripplematch, settings: {company_id: 627}}
-    - {company: cvs-health, name: Workday full read, checker: workday, every_days: 7,
-       settings: {host: cvshealth.wd1.myworkdayjobs.com, tenant: cvshealth, site: CVS_Health_Careers, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
-    - {company: lowes, name: Workday full read, checker: workday, every_days: 7,
-       settings: {host: lowes.wd5.myworkdayjobs.com, tenant: lowes, site: LWS_External_CS, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
-    - {company: target, name: Workday full read, checker: workday, every_days: 7,
-       settings: {host: target.wd5.myworkdayjobs.com, tenant: target, site: targetcareers, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
-    - {company: walmart, name: Workday full read, checker: workday, every_days: 7,
-       settings: {host: walmart.wd504.myworkdayjobs.com, tenant: walmart, site: WalmartExternal, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
+    # The four giant store sites' weekly full reads, off since 2026-12-13 (11-19 min a morning each; 12 alerts in
+    # four weeks, none kept). Uncomment one to read it again; its daily student read runs either way.
+    # - {company: cvs-health, name: Workday full read, checker: workday, every_days: 7,
+    #    settings: {host: cvshealth.wd1.myworkdayjobs.com, tenant: cvshealth, site: CVS_Health_Careers, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
+    # - {company: lowes, name: Workday full read, checker: workday, every_days: 7,
+    #    settings: {host: lowes.wd5.myworkdayjobs.com, tenant: lowes, site: LWS_External_CS, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
+    # - {company: target, name: Workday full read, checker: workday, every_days: 7,
+    #    settings: {host: target.wd5.myworkdayjobs.com, tenant: target, site: targetcareers, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
+    # - {company: walmart, name: Workday full read, checker: workday, every_days: 7,
+    #    settings: {host: walmart.wd504.myworkdayjobs.com, tenant: walmart, site: WalmartExternal, pack: true, split_first: true, past_total: true, unlinked_ok: 50}}
     - {company: unitedhealth-group, name: RippleMatch, checker: ripplematch, settings: {company_id: 831}}
   watch_every_days:              # dismissed boards too big to read every run (T-Mobile's has no intern worker type)
     "workday:site=alumni,tenant=tmobile": 7
