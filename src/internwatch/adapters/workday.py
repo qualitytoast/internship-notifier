@@ -23,6 +23,13 @@ settings:
                       than two still mark it degraded, naming them. Capital One is read whole and then again by
                       location, a job under each of its places: on 10 Nov 2026 a few link-less postings, counted
                       again in each small location's search, stopped its whole 2,055-job read at "4"
+  rewalk: 1           optional: a site read as one search (below the cap) that comes up short is read again, up to
+                      this many times, and the reads are combined before they are counted. A site whose list keeps
+                      changing order while it is paged (Walmart's Non-WorkdayInternal, Dec 2026) repeats some
+                      postings on the next page and skips others; a second read finds the skipped ones (a probe on
+                      2026-12-14: read 1 got 1,616 of 1,645, the two reads together all 1,645). A re-read is logged and
+                      raises no alert; one that fails, or a site still short after the last, ends as the short read
+                      would have without it
 List:  POST https://<host>/wday/cxs/<tenant>/<site>/jobs  {"appliedFacets":{}, "limit":20, "offset":N, "searchText":""}
         → {"total": N (first page only), "jobPostings": [{title, externalPath, locationsText, postedOn, bulletFields}],
            "facets": [{facetParameter, values: [{id, descriptor, count}]}]}
@@ -38,11 +45,14 @@ poll is marked degraded.
 from __future__ import annotations
 
 import json
+import logging
 import re
 
 from ..models import CheckTimeout, Job, ShapeError
 from .base import (Checker, check_total, degrade, html_text, iso_date, need, need_list, need_soft, register,
-                   relative_posted)
+                   relative_posted, short_of)
+
+log = logging.getLogger(__name__)
 
 PAGE = 20     # Workday rejects larger pages
 CAP = 2000    # Workday's search result cap
@@ -322,12 +332,38 @@ class Workday(Checker):
                 if total >= CAP:  # capped: read it again one facet value at a time
                     reported += self._split(http, s, site, s.get("facets", {}), total, first, out, ctx, depth=0)[0]
                 else:
+                    if not quick and s.get("rewalk"):
+                        total, seen = self._rewalk(http, s, site, total, seen, out, ctx)
                     reported += total
                     if not quick:
                         check_total(len(seen), total, where)
             for facets in (s.get("quick_queries") or []) if quick else []:
                 self._search(http, s, site, facets, out, ctx, stop_early=False)
         return reported
+
+    def _rewalk(self, http, s, site, total: int, seen: set, out: dict, ctx) -> tuple[int, set]:
+        """`rewalk`: read a short search again, up to s["rewalk"] times, combining the ids each read returns. Returns
+        (the latest read's reported total, every id read). A re-read that fails leaves the earlier reads as they were;
+        running out of time still raises CheckTimeout (fetch keeps what was read and records no removals)."""
+        where = f"workday:{s['tenant']}/{site}"
+        for n in range(2, 2 + int(s["rewalk"])):
+            if not short_of(len(seen), total):
+                break
+            malformed, self.malformed = self.malformed, 0  # each read meets the same link-less postings: count one
+            try:
+                again_total, _, again = self._search(http, s, site, s.get("facets", {}), out, ctx)
+            except CheckTimeout:
+                raise
+            except Exception as e:  # noqa: BLE001 — the short read stands, as it would without rewalk
+                log.warning("%s: read %d of a short search failed: %s", where, n, e)
+                break
+            finally:
+                self.malformed = max(malformed, self.malformed)
+            added = len(again - seen)
+            log.info("%s: read %d: %d of %d were read before, this read added %d, %d now of %d", where, n,
+                     len(seen), total, added, len(seen) + added, again_total)
+            total, seen = again_total, seen | again
+        return total, seen
 
     def detail(self, http, s, job):
         site, path = job.extra.get("site") or self.sites(s)[0], job.extra.get("path") or job.id

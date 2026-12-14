@@ -1,5 +1,5 @@
 """Settings only companies added in November 2026 use (each off unless a company sets it, so the others read exactly
-as before): Workday `pack`, `split_first`, `past_total` and `unlinked_ok`, `anchor_host` address markers, SmartRecruiters `ignore_search_total`,
+as before): Workday `pack`, `split_first`, `past_total`, `unlinked_ok` and `rewalk`, `anchor_host` address markers, SmartRecruiters `ignore_search_total`,
 multi `twin_ids`."""
 import json
 
@@ -416,3 +416,118 @@ def test_sweep_words_cover_every_weak_hint_in_filters_yaml_and_sweep_needs_learn
         s = c.get("settings") or {}
         for one in [s, *((x.get("settings") or {}) for x in s.get("sources") or [])]:
             assert not one.get("sweep") or one.get("learn_ids"), f"{c['key']}: sweep needs learn_ids"
+
+
+# Workday `rewalk` ----------------------------------------------------------------------------
+# Walmart's Non-WorkdayInternal (Dec 2026): the list changes order while it is paged, so a read repeats some postings
+# and skips others. `rewalk: 1` reads a short site once more and counts the two reads together.
+
+class Drifting(Counted):
+    """A site whose last `moved` postings jump to the top of its list at each of the requests numbered in `at`: the
+    pages after it repeat postings already read, and the ones that moved are never reached (10 at three points: 30)."""
+
+    def __init__(self, jobs, moved: int = 10, at=(5, 8, 11), fail_at=None, error=None):
+        super().__init__(jobs)
+        self.moved, self.at, self.fail_at, self.error = moved, set(at), fail_at, error
+
+    def post_json(self, url, json=None, headers=None):
+        if self.requests == self.fail_at:
+            self.requests += 1
+            raise self.error
+        if self.requests in self.at:
+            self.jobs = self.jobs[-self.moved:] + self.jobs[:-self.moved]
+        return super().post_json(url, json=json, headers=headers)
+
+
+def _ft(n):
+    return wd_jobs(n, timeType=lambda i: "FT")
+
+
+def test_workday_without_rewalk_a_drifting_site_is_short_as_before():
+    site = Drifting(_ft(300))
+    with pytest.raises(ShapeError, match="collected 270 jobs but the source reports 300"):
+        get_checker("workday").fetch(site, WD, FetchContext())
+    assert site.requests == 15
+
+
+def test_workday_rewalk_reads_a_short_site_again_and_counts_both_reads(caplog):
+    site, ctx = Drifting(_ft(300)), FetchContext()
+    with caplog.at_level("INFO", logger="internwatch.adapters.workday"):
+        got = get_checker("workday").fetch(site, {**WD, "rewalk": 1}, ctx)
+    assert {j.id for j in got} == {f"/job/Job-{i}" for i in range(300)}
+    assert ctx.degraded is None and not ctx.partial and ctx.reported_total == 300   # no alert: the read is whole
+    assert site.requests == 30 and site.searches == [{}, {}]
+    assert "read 2: 270 of 300 were read before, this read added 30, 300 now of 300" in caplog.text
+
+
+def test_workday_rewalk_asks_nothing_more_when_the_first_read_is_whole():
+    for n in (150, 160):
+        plain, site = Counted(_ft(n)), Counted(_ft(n))
+        a = get_checker("workday").fetch(plain, {**WD, "past_total": True}, FetchContext())
+        b = get_checker("workday").fetch(site, {**WD, "past_total": True, "rewalk": 1}, FetchContext())
+        assert [j.id for j in a] == [j.id for j in b] and site.requests == plain.requests
+
+
+def test_workday_rewalk_still_short_after_its_reads_fails_as_before():
+    class Overcounts(Counted):   # reports 30 postings more than it lists, so no number of reads is whole
+        def post_json(self, url, json=None, headers=None):
+            d = super().post_json(url, json=json, headers=headers)
+            return {**d, "total": d["total"] + 30}
+    plain, site = Overcounts(_ft(300)), Overcounts(_ft(300))
+    with pytest.raises(ShapeError, match="collected 300 jobs but the source reports 330"):
+        get_checker("workday").fetch(plain, WD, FetchContext())
+    with pytest.raises(ShapeError, match="collected 300 jobs but the source reports 330"):
+        get_checker("workday").fetch(site, {**WD, "rewalk": 1}, FetchContext())
+    assert site.requests == 2 * plain.requests     # one re-read only
+
+
+def test_workday_rewalk_that_fails_leaves_the_short_read_as_it_was(caplog):
+    from internwatch.models import FetchError
+    site = Drifting(_ft(300), fail_at=20, error=FetchError("HTTP 500"))
+    with caplog.at_level("WARNING", logger="internwatch.adapters.workday"), \
+            pytest.raises(ShapeError, match="collected 270 jobs but the source reports 300"):
+        get_checker("workday").fetch(site, {**WD, "rewalk": 1}, FetchContext())
+    assert "read 2 of a short search failed: HTTP 500" in caplog.text
+
+
+def test_workday_rewalk_out_of_time_keeps_what_was_read_and_removes_nothing():
+    from internwatch.models import CheckTimeout
+    site, ctx = Drifting(_ft(300), fail_at=20, error=CheckTimeout("budget")), FetchContext()
+    got = get_checker("workday").fetch(site, {**WD, "rewalk": 1}, ctx)
+    assert len(got) == 300                         # read 1's 270, and the 30 the re-read's first pages brought
+    assert ctx.partial and "ran out of time" in ctx.degraded
+
+
+def test_workday_rewalk_counts_link_less_postings_once():
+    # 3 postings without a link, allowed up to 4: counted twice (one per read) they would mark the read degraded
+    jobs = _ft(300) + [{"title": "", "path": "", "timeType": "FT"} for _ in range(3)]
+    site, ctx = Drifting(jobs), FetchContext()
+    got = get_checker("workday").fetch(site, {**WD, "rewalk": 1, "unlinked_ok": 4}, ctx)
+    assert len(got) == 300 and ctx.degraded is None
+
+
+def test_workday_rewalk_on_walmarts_two_real_reads():
+    """Walmart's Non-WorkdayInternal read twice in a row on 2026-12-14: the first read got 1,616 of the 1,645 linked
+    postings the two reads list between them (29 skipped as the order moved), the second all 1,645."""
+    import gzip
+    from conftest import REPO
+    reads = json.load(gzip.open(REPO / "tests" / "fixtures" / "walmart-nwi-two-reads.json.gz", "rt"))["reads"]
+
+    class TwoReads:
+        def __init__(self):
+            self.read, self.requests = -1, 0
+
+        def post_json(self, url, json=None, headers=None):
+            self.requests += 1
+            self.read += json["offset"] == 0
+            r = reads[self.read]
+            return {"total": r["total"] if json["offset"] == 0 else 0, "jobPostings": r["pages"][str(json["offset"])],
+                    "facets": []}
+
+    walmart = {"host": "walmart.wd504.myworkdayjobs.com", "tenant": "walmart", "pack": True, "split_first": True,
+               "past_total": True, "unlinked_ok": 50, "site": "Non-WorkdayInternal"}
+    with pytest.raises(ShapeError, match="collected 1616 jobs but the source reports 1671"):
+        get_checker("workday").fetch(TwoReads(), walmart, FetchContext())
+    site, ctx = TwoReads(), FetchContext()
+    got = get_checker("workday").fetch(site, {**walmart, "rewalk": 1}, ctx)
+    assert len(got) == 1645 and ctx.degraded is None and ctx.reported_total == 1667 and site.requests == 2 * 84

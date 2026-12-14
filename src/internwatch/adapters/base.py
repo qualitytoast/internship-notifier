@@ -252,12 +252,17 @@ def check_total(got: int, total, where: str, tolerance: int | None = None) -> No
     close meanwhile shift later pages, so a few jobs can slip past one walk (they are still there on the next).
     Real pagination bugs (a cap, a stuck cursor) lose far more than that. Single-response feeds pass 0.
     """
+    if short_of(got, total, tolerance):
+        raise ShapeError(f"{where}: collected {got} jobs but the source reports {total} (pagination incomplete)")
+
+
+def short_of(got: int, total, tolerance: int | None = None) -> bool:
+    """check_total's test: `got` falls short of the source's `total` by more than the tolerance."""
     if not isinstance(total, int):
-        return
+        return False
     if tolerance is None:
         tolerance = max(2, int(total * 0.015))
-    if got + tolerance < total:
-        raise ShapeError(f"{where}: collected {got} jobs but the source reports {total} (pagination incomplete)")
+    return got + tolerance < total
 
 
 def join_locations(*parts) -> str:
