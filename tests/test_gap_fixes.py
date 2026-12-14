@@ -701,3 +701,21 @@ def test_more_than_two_postings_without_a_link_are_reported():
     ctx = FetchContext()
     replay("crowdstrike", _drop_links(3), ctx=ctx)
     assert "skipped 3 postings without a link" in ctx.degraded and ctx.partial
+
+
+def test_a_source_keeps_its_name_when_it_gets_rewalk(monkeypatch):
+    """`rewalk` changes how a Workday site is read, not which site: Walmart's Non-WorkdayInternal kept its name when
+    it got `rewalk: 1` (2026-12-14), so its next read was not a first answer ("already open") and its board health
+    kept its baseline. Every other setting still names the source."""
+    site = {"host": "walmart.wd504.myworkdayjobs.com", "tenant": "walmart", "site": "Non-WorkdayInternal"}
+    nwi = _Src([job("1", "A")], kind="workday", settings=site)
+    _, ctx = _multi(monkeypatch, [nwi])
+    nwi.settings = {**site, "rewalk": 1}
+    nwi.jobs.append(job("2", "New Intern"))
+    jobs, ctx2 = _multi(monkeypatch, [nwi], ctx.state)
+    assert not any(j.extra.get("baseline") for j in jobs) and ctx2.state["ok_source_ids"] == ctx.state["ok_source_ids"]
+    walmart = {**site, "pack": True, "split_first": True, "past_total": True, "unlinked_ok": 50}  # its real settings
+    assert multi_source_ids([(0, nwi, walmart)]) == multi_source_ids([(0, nwi, {**walmart, "rewalk": 1})]) \
+        == ["workday:b7b99145aa"]                  # the name in its stored state since November
+    other = _Src(settings={**site, "past_total": True}, kind="workday")
+    assert multi_source_ids([(0, other, other.settings)]) != multi_source_ids([(0, nwi, site)])
