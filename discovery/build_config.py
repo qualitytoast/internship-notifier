@@ -282,6 +282,15 @@ OVERRIDES: dict[str, dict] = {
                                             "unlinked_ok": 6}},
         {"checker": "workday", "settings": {"host": "copart.wd12.myworkdayjobs.com", "tenant": "copart",
                                             "site": "NPACareers"}}]}},
+    # Walmart's Non-WorkdayInternal list changes order while it is paged, so a read skips some postings: from 10 Dec 2026
+    # most mornings came up short and the whole site was dropped. A short read is read once more (14 Dec 2026)
+    "walmart": {"settings": {"dedupe": True, "twin_ids": True, "match_urls": ["walmart.wd504.myworkdayjobs.com"], "sources": [
+        {"checker": "workday", "settings": {"host": "walmart.wd504.myworkdayjobs.com", "tenant": "walmart",
+                                            "facets": {"jobFamily": ["e83ebdbd2a0a017e7530ee5947e9e0c3"]},
+                                            "past_total": True, "unlinked_ok": 50, "site": "WalmartExternal"}},
+        {"checker": "workday", "settings": {"host": "walmart.wd504.myworkdayjobs.com", "tenant": "walmart", "pack": True,
+                                            "split_first": True, "past_total": True, "unlinked_ok": 50,
+                                            "rewalk": 1, "site": "Non-WorkdayInternal"}}]}},
     # Smartsheet's 2027 internships are only on two side boards SimplifyJobs links to (8 Dec 2026): 5 SWE/PM interns
     # on smartsheetjobads and smartsheetur, none on the main board
     "smartsheet": {"settings": {"boards": ["smartsheet", "smartsheetjobads", "smartsheetur"], "missing_ok": True},

@@ -3805,7 +3805,7 @@ companies:
         site: WalmartExternal
     - checker: workday
       settings: {host: walmart.wd504.myworkdayjobs.com, tenant: walmart, pack: true, split_first: true, past_total: true, unlinked_ok: 50,
-        site: Non-WorkdayInternal}
+        rewalk: 1, site: Non-WorkdayInternal}
   verified: {page_total: 2529, explained: 'Its 2 Workday sites listed 2527 postings on 2026-11-13, 2 of them a requisition an earlier
       site already lists, which is read once.'}
   round: added
