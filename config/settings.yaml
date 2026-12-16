@@ -71,6 +71,8 @@ liveness:                        # boards that go dead, get abandoned or are rep
   # three "check gone dark" alerts) and the page sitemaps of CTC, GTS, Liberty Mutual and Tower, refused from the start;
   # then Citadel's and Citadel Securities' page sitemaps, Tower's internships page (refused since 2026-11-13 or before)
   # and SeatGeek's careers page (refused by Chrome on 2026-11-19, read through it on 2026-11-20).
+  # Added on 2026-12-16: Mercor's careers page (Cloudflare refuses scripts since 2026-12-01; Chrome read it in 2.0 s
+  # with links to all 93 open Ashby jobs).
   chrome_pages:
     # the original companies: 29 careers pages, and 9 program-page lists, job lists or pages linking postings
     - https://akunacapital.com/careers
@@ -110,7 +112,7 @@ liveness:                        # boards that go dead, get abandoned or are rep
     - https://www.schonfeld.com/careers/
     - https://www.tower-research.com/open-positions
     - https://www.ukg.com/company/careers
-    # the added companies: 40 (ADP's adp.com sitemap is a program-page list)
+    # the added companies: 41 (ADP's adp.com sitemap is a program-page list)
     - https://altruist.com/careers/
     - https://careers.box.com/
     - https://careers.chime.com/
@@ -140,6 +142,7 @@ liveness:                        # boards that go dead, get abandoned or are rep
     - https://www.enova.com/careers/
     - https://www.haizelabs.com/careers
     - https://www.marvell.com/company/careers.html
+    - https://www.mercor.com/careers/
     - https://www.nasdaq.com/about/careers
     - https://www.nasuni.com/about-us/careers/
     - https://www.netapp.com/company/careers/
