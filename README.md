@@ -338,7 +338,8 @@ Rules for changing things: CLAUDE.md.
     pace (3 a second from Nov 16): every 429 a Cloudflare challenge (`cf-mitigated: challenge`) to our script.
   - A host group marked `browser: true` (Workday's, since 2026-11-17; `bytedance` since 2026-12-01: lifeattiktok.com,
     jobs.bytedance.com and joinbytedance.com, at 2 a second, chosen though they answered scripts; `servicenow` since
-    2026-12-04: careers.servicenow.com, whose job pages refuse scripts, at 1 a second) is read through one
+    2026-12-04: careers.servicenow.com, whose job pages refuse scripts, at 1 a second; `rippling` since 2026-12-18:
+    ats.rippling.com, whose job API refuses scripts (Rippling, Dusty Robotics), at 1 a second) is read through one
     real Google Chrome per run
     (chrome_session.py). The request is built exactly as httpx would send it and sent with fetch() from a Chrome tab
     on its site; the answer (status, final URL, headers, body bytes) becomes the same Resp. Chrome is given every

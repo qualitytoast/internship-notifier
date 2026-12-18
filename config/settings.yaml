@@ -463,6 +463,14 @@ http:
       per_second: 1
       pause_on_429: [60]
       pauses: 3
+    rippling:                    # Rippling's job boards (Rippling, Dusty Robotics): rippling adapter
+      hosts: [ats.rippling.com]
+      browser: true              # every request through the run's Chrome, robots.txt included: since 2026-12-18 the
+                                 # job API answers scripts 403 (Cloudflare, cf-mitigated: challenge), as on 2026-11-14
+                                 # for a day; real Chrome got the same JSON (762 rows, 2 rows) on 2026-12-18
+      per_second: 1              # one list request per board a morning, plus one detail request per new posting
+      pause_on_429: [60]
+      pauses: 3
 
 paths:
   db: data/internwatch.db
