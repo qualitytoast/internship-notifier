@@ -13,8 +13,8 @@ Order of a run
 from __future__ import annotations
 
 import dataclasses
+import fcntl
 import json
-import os
 import logging
 import random
 import re
@@ -49,24 +49,6 @@ POSTING_ID_IN_URL = {"ashby": re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
                      "oracle": re.compile(r"/job/(\d+)"),
                      "smartrecruiters": re.compile(r"smartrecruiters\.com/[^/?#]+/(\d{6,})")}
 LEARNED_IDS_MAX = 60
-
-
-def _try_lock(f) -> bool:
-    """Takes an exclusive lock on an open file without waiting (flock; msvcrt on Windows); whether it was taken.
-    The lock goes when the file is closed or the process ends."""
-    if os.name == "nt":
-        import msvcrt
-        try:
-            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
-        except OSError:
-            return False
-        return True
-    import fcntl
-    try:
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        return False
-    return True
 
 
 def http_settings(cfg: Config) -> HttpSettings:
@@ -339,8 +321,10 @@ class Runner:
         lock_path = self.cfg.settings.path("db").with_suffix(".lock")
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         with open(lock_path, "w") as lock:
-            if not _try_lock(lock):
-                raise RunLocked("another run is in progress")
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise RunLocked("another run is in progress") from None
             self.heartbeat.start()
             try:  # Chrome left by a run that was killed (never one whose process still runs)
                 browser.sweep_leftovers()

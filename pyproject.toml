@@ -16,7 +16,6 @@ dependencies = [
     "beautifulsoup4>=4.12",
     "lxml>=5.0",
     "playwright>=1.45",  # Citadel's sitemaps are read through Google Chrome (browser.py)
-    "tzdata>=2024.1; sys_platform == 'win32'",  # Windows has no time zone database for zoneinfo
 ]
 
 [project.optional-dependencies]
