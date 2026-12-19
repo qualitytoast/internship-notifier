@@ -109,13 +109,40 @@ def new_profile() -> Path:
     return profile
 
 
+WINDOWS = os.name == "nt"
+
+
+def _powershell(script: str, timeout: int) -> subprocess.CompletedProcess:
+    return subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                          capture_output=True, text=True, timeout=timeout)
+
+
 def _started(pid: int) -> str | None:
-    """When a process started, as ps prints it; "" when no such process runs; None when ps can't say."""
+    """When a process started, as ps (Windows: Get-Process) prints it; "" when no such process runs; None when it
+    can't say."""
     try:
-        r = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True, timeout=10)
+        if WINDOWS:
+            r = _powershell(f"(Get-Process -Id {int(pid)} -ErrorAction Stop).StartTime.ToString('o')", 30)
+        else:
+            r = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError):
         return None
     return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def _kill_using(profile: Path) -> bool:
+    """Stops every process whose command line names this profile (pkill -f); whether any was stopped."""
+    if not WINDOWS:
+        return subprocess.run(["pkill", "-f", str(profile)], capture_output=True).returncode == 0
+    path = str(profile).replace("'", "''")
+    script = ("$n = 0; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and "
+              f"$_.CommandLine.Contains('{path}') }} | ForEach-Object {{ "
+              "Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; $n++ }; $n")
+    try:
+        r = _powershell(script, 60)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.stdout.strip() not in ("", "0")
 
 
 def owner_running(owner: dict) -> bool:
@@ -149,7 +176,7 @@ def sweep_leftovers(root: Path | None = None) -> list[Path]:
 
 def _remove(profile: Path) -> None:
     """Whatever is left of this fetch's Chrome: any process still using the profile, then the profile itself."""
-    if subprocess.run(["pkill", "-f", str(profile)], capture_output=True).returncode == 0:
+    if _kill_using(profile):
         log.warning("browser: a Chrome process outlived its fetch and was stopped (%s)", profile)
         time.sleep(1)
     shutil.rmtree(profile, ignore_errors=True)
