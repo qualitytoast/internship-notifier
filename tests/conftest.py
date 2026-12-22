@@ -22,10 +22,20 @@ def no_network(monkeypatch, request):
     if request.node.get_closest_marker("chrome"):
         return
     import socket
+    import sys
 
     def refuse(*a, **kw):
         raise RuntimeError("network access in a test (tests must run offline from fixtures)")
-    monkeypatch.setattr(socket.socket, "connect", refuse)
+
+    real_connect = socket.socket.connect
+    pair = getattr(socket, "_fallback_socketpair", None)
+
+    def refuse_connect(self, *a, **kw):
+        # Windows builds the socket pair every asyncio event loop needs by connecting to itself over 127.0.0.1
+        if pair is not None and sys._getframe(1).f_code is pair.__code__:
+            return real_connect(self, *a, **kw)
+        refuse()
+    monkeypatch.setattr(socket.socket, "connect", refuse_connect)
     monkeypatch.setattr(socket, "create_connection", refuse)
 
 
