@@ -63,7 +63,7 @@ class Mailer:
             path = self.outbox / f"{stamp}-{slug}-{n}.eml"
             n += 1
         path.write_bytes(bytes(msg))
-        path.with_suffix(".html").write_text(html)
+        path.with_suffix(".html").write_text(html, encoding="utf-8")
 
         ok, why = self.ready()
         sent, error = False, None

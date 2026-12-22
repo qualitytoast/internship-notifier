@@ -20,11 +20,12 @@ import json
 import logging
 import os
 import shutil
-import subprocess
 import tempfile
 import threading
 import time
 from pathlib import Path
+
+import psutil
 
 from .models import FetchError
 
@@ -32,6 +33,8 @@ log = logging.getLogger(__name__)
 
 PROFILE_PREFIX = "internwatch-chrome-"
 OWNER_FILE = "internwatch-owner.json"   # in each profile: {"pid": …, "started": …} of the process that made it
+# "started" is psutil's create time as text (since Dec 22, so it works on Windows too); older profiles hold ps's
+# lstart ("Mon Dec 18 08:12:03 2026"), whose owner counts as running while its PID does
 WINDOW_ARGS = ["--window-size=800,600"]
 _LOCK = threading.Lock()
 
@@ -105,25 +108,32 @@ def new_profile() -> Path:
     """A fresh temporary Chrome profile that records its owner: this process's PID and start time (a PID alone can
     be reused by another process once this one is gone)."""
     profile = Path(tempfile.mkdtemp(prefix=PROFILE_PREFIX))
-    (profile / OWNER_FILE).write_text(json.dumps({"pid": os.getpid(), "started": _started(os.getpid())}))
+    (profile / OWNER_FILE).write_text(json.dumps({"pid": os.getpid(), "started": _started(os.getpid())}),
+                                      encoding="utf-8")
     return profile
 
 
 def _started(pid: int) -> str | None:
-    """When a process started, as ps prints it; "" when no such process runs; None when ps can't say."""
+    """When a process started (psutil's create time, as text); "" when no such process runs; None when that can't
+    be said (another user's process, say)."""
     try:
-        r = subprocess.run(["ps", "-o", "lstart=", "-p", str(pid)], capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
+        return repr(psutil.Process(pid).create_time())
+    except psutil.NoSuchProcess:
+        return ""
+    except psutil.Error:
         return None
-    return r.stdout.strip() if r.returncode == 0 else ""
 
 
 def owner_running(owner: dict) -> bool:
-    """Whether the process that made a profile still runs. Unsure (no start time on record, or ps can't say) counts
-    as running: a profile is never taken from a live process."""
+    """Whether the process that made a profile still runs. Unsure (no start time on record, or it can't be read)
+    counts as running: a profile is never taken from a live process."""
     pid, started = owner.get("pid"), owner.get("started")
     if not isinstance(pid, int) or not started:
         return True
+    try:
+        float(started)
+    except (TypeError, ValueError):  # recorded by ps before Dec 22: running while its PID is
+        return psutil.pid_exists(pid)
     now = _started(pid)
     return now is None or now == started
 
@@ -135,7 +145,7 @@ def sweep_leftovers(root: Path | None = None) -> list[Path]:
     gone = []
     for profile in sorted(Path(root or tempfile.gettempdir()).glob(PROFILE_PREFIX + "*")):
         try:
-            owner = json.loads((profile / OWNER_FILE).read_text())
+            owner = json.loads((profile / OWNER_FILE).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if not isinstance(owner, dict) or owner_running(owner):
@@ -148,8 +158,26 @@ def sweep_leftovers(root: Path | None = None) -> list[Path]:
 
 
 def _remove(profile: Path) -> None:
-    """Whatever is left of this fetch's Chrome: any process still using the profile, then the profile itself."""
-    if subprocess.run(["pkill", "-f", str(profile)], capture_output=True).returncode == 0:
+    """Whatever is left of this fetch's Chrome: any process still using the profile (its command line names it, as
+    Chrome's --user-data-dir does), then the profile itself."""
+    needle, me, procs = str(profile), os.getpid(), []
+    for p in psutil.process_iter(["cmdline"]):
+        try:
+            if p.pid != me and needle in " ".join(p.info["cmdline"] or ()):
+                procs.append(p)
+        except psutil.Error:
+            continue
+    if procs:
+        for p in procs:
+            try:
+                p.kill()
+            except psutil.Error:
+                pass
+        psutil.wait_procs(procs, timeout=10)
         log.warning("browser: a Chrome process outlived its fetch and was stopped (%s)", profile)
+    for _ in range(5):  # Windows keeps a file locked for a moment after its process ends
+        shutil.rmtree(profile, ignore_errors=True)
+        if not profile.exists():
+            return
         time.sleep(1)
-    shutil.rmtree(profile, ignore_errors=True)
+    log.warning("browser: Chrome profile %s could not be deleted; the next run's sweep tries again", profile)

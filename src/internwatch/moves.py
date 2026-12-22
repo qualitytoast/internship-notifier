@@ -1251,7 +1251,7 @@ def kept_lists(cfg: Config) -> Path:
 def keep_list(cfg: Config, name: str, text: str) -> None:
     try:
         kept_lists(cfg).mkdir(parents=True, exist_ok=True)
-        (kept_lists(cfg) / f"{name}.txt").write_text(text)
+        (kept_lists(cfg) / f"{name}.txt").write_text(text, encoding="utf-8")
     except OSError as e:  # the first round's own check never depends on it
         log.warning("moves: list %s could not be kept for the later rounds: %s", name, e)
 
@@ -1286,7 +1286,7 @@ def check_listings_later(ctx: Ctx, rnd: str, whole: Config) -> list[dict]:
             finally:
                 http.close()
         try:
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             rows = ripplematch_rows(text) if src["format"] == "ripplematch" else list_rows(src["format"], text)
         except (OSError, ValueError, KeyError, TypeError) as e:
             log.warning("moves: kept list %s could not be read: %s", name, e)

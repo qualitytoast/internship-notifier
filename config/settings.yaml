@@ -472,6 +472,11 @@ http:
       pause_on_429: [60]
       pauses: 3
 
+sync:                            # the database's copy in a Cloudflare R2 bucket (sync.py), so more than one device
+                                 # can run InternWatch; on only when .env has the three R2_ lines
+  bucket: internwatch-db
+  keep: 14                       # snapshots kept in the bucket (about 85 MB each; R2's free plan holds 10 GB)
+
 paths:
   db: data/internwatch.db
   outbox: data/outbox            # every email is also saved here as .eml + .html

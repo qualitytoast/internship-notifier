@@ -147,7 +147,7 @@ class Rules:
 
 @lru_cache(maxsize=4)
 def load_rules(path: str) -> Rules:
-    return Rules.from_dict(yaml.safe_load(Path(path).read_text()))
+    return Rules.from_dict(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
 
 
 # ---------------------------------------------------------------------------------------------

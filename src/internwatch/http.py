@@ -281,7 +281,7 @@ class HostGate:
         p = self._disk_path(origin)
         if p and p.exists():
             try:
-                d = jsonlib.loads(p.read_text())
+                d = jsonlib.loads(p.read_text(encoding="utf-8"))
                 return d["status"], d["text"], d["fetched_at"]
             except (ValueError, KeyError):
                 return None
@@ -291,7 +291,7 @@ class HostGate:
         p = self._disk_path(origin)
         if p and status is not None and status < 500:
             p.write_text(jsonlib.dumps({"origin": origin, "status": status, "text": text[:500_000],
-                                        "fetched_at": time.time()}))
+                                        "fetched_at": time.time()}), encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -398,7 +398,7 @@ def ssl_context():
         import certifi
         ctx = ssl.create_default_context(cafile=certifi.where())
         for pem in sorted(CERTS_DIR.glob("*.pem")):
-            ctx.load_verify_locations(cadata=pem.read_text())
+            ctx.load_verify_locations(cadata=pem.read_text(encoding="utf-8"))
         _ssl_ctx = ctx
     return _ssl_ctx
 

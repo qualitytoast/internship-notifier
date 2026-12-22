@@ -188,3 +188,20 @@ def test_reseed_after_switching_checkers_does_not_flood(make_cfg):
     db.update_state("acme", seeded_at=None)            # what `internwatch reseed acme` does
     s = r.run(RunOptions(crosscheck=False, send=False, scheduled_mail=False, force=True))
     assert s.new_matches == 0 and s.seeded == ["acme"] and not emails(db, "new")
+
+
+def test_a_second_run_is_skipped_while_one_holds_the_lock(make_cfg):
+    from filelock import FileLock
+
+    from internwatch.runner import RunLocked
+    cfg = make_cfg([company("acme")])
+    r, db = runner(cfg, {"acme": [BASE, BASE]})
+    held = FileLock(cfg.settings.path("db").with_suffix(".lock"))
+    held.acquire(timeout=0)
+    try:
+        with pytest.raises(RunLocked):
+            r.run(OFFLINE_OK)
+    finally:
+        held.release()
+    r.run(OFFLINE_OK)  # free again, and released after this run
+    r.run(RunOptions(crosscheck=False, send=False, scheduled_mail=False, force=True))

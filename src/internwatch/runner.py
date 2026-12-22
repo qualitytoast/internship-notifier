@@ -13,7 +13,6 @@ Order of a run
 from __future__ import annotations
 
 import dataclasses
-import fcntl
 import json
 import logging
 import random
@@ -25,6 +24,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
+from filelock import FileLock, Timeout
 
 from . import alerts, browser, emails, liveness, moves, watch
 from .adapters import get_checker
@@ -320,11 +320,12 @@ class Runner:
         opts = opts or RunOptions()
         lock_path = self.cfg.settings.path("db").with_suffix(".lock")
         lock_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(lock_path, "w") as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise RunLocked("another run is in progress") from None
+        lock = FileLock(lock_path)  # flock on macOS and Linux, as before; a Windows lock there
+        try:
+            lock.acquire(timeout=0)
+        except Timeout:
+            raise RunLocked("another run is in progress") from None
+        try:
             self.heartbeat.start()
             try:  # Chrome left by a run that was killed (never one whose process still runs)
                 browser.sweep_leftovers()
@@ -346,6 +347,8 @@ class Runner:
             else:
                 self.heartbeat.success(summary.line())
             return summary
+        finally:  # however the run ends
+            lock.release()
 
     def _run(self, opts: RunOptions) -> RunSummary:
         """Continuous mode (systemd timer, every 15 min): poll the companies that are due, alert after two

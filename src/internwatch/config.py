@@ -159,7 +159,7 @@ KNOWN_KEYS = {"key", "name", "category", "careers_url", "checker", "settings", "
 
 
 def load_companies(path: Path) -> list[Company]:
-    data = yaml.safe_load(path.read_text()) or {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     out, seen = [], set()
     for i, raw in enumerate(data.get("companies", []) or []):
         where = f"{path.name} entry #{i + 1} ({raw.get('key', '?') if isinstance(raw, dict) else raw!r})"
@@ -196,7 +196,7 @@ def load_companies(path: Path) -> list[Company]:
 def load(root: Path | None = None) -> Config:
     root = Path(root or ROOT)
     load_dotenv(root / ".env", override=False)
-    settings = Settings(yaml.safe_load((root / "config" / "settings.yaml").read_text()), root)
+    settings = Settings(yaml.safe_load((root / "config" / "settings.yaml").read_text(encoding="utf-8")), root)
     companies = load_companies(root / "config" / "companies.yaml")
     rules = load_rules(str(root / "config" / "filters.yaml"))
     secrets = Secrets(

@@ -69,7 +69,7 @@ def load_results(root: Path) -> dict[str, dict]:
     if d.exists():
         for p in sorted(d.glob("*.json")):
             try:
-                out[p.stem] = json.loads(p.read_text())
+                out[p.stem] = json.loads(p.read_text(encoding="utf-8"))
             except ValueError:
                 continue
     return out
@@ -82,13 +82,13 @@ def verify_path(root: Path) -> Path:
 def load_verify(root: Path) -> dict[str, dict]:
     p = verify_path(root)
     try:
-        return json.loads(p.read_text()) if p.exists() else {}
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     except ValueError:
         return {}
 
 
 def save_verify(root: Path, data: dict[str, dict]) -> None:
-    verify_path(root).write_text(json.dumps(dict(sorted(data.items())), indent=1) + "\n")
+    verify_path(root).write_text(json.dumps(dict(sorted(data.items())), indent=1) + "\n", encoding="utf-8")
 
 
 def fixture_path(cfg: Config, key: str) -> Path:
@@ -177,5 +177,5 @@ def write_coverage_md(cfg: Config, path: Path | None = None) -> Path:
         out += ["## Blocked companies", "", "| Company | Why | Fallback |", "|---|---|---|", *blocked, ""]
     if notes:
         out += ["## Notes", "", *notes, ""]
-    path.write_text("\n".join(out))
+    path.write_text("\n".join(out), encoding="utf-8")
     return path

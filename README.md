@@ -25,8 +25,30 @@ Rules for changing things: CLAUDE.md.
   now matches; a match is never taken back. A matching posting is emailed again when its id comes back for a new
   round: open again after at least 14 days closed ("reopened"), or retitled for another term ("new term").
 - **Secrets:** `.env` (gitignored; template in `.env.example`) holds SMTP_USER, SMTP_PASSWORD (Gmail app
-  password), EMAIL_FROM, HEALTHCHECKS_PING_URL and ORACLE_SSH_*. The recipient is `email.to` in
+  password), EMAIL_FROM, HEALTHCHECKS_PING_URL, the R2_* keys and ORACLE_SSH_*. The recipient is `email.to` in
   `config/settings.yaml`. SMTP uses certifi, because python.org Python ships without a CA bundle.
+
+## Running on more than one device (Cloudflare R2)
+The database can live in a Cloudflare R2 bucket (free plan; `sync.py`), so any device can run InternWatch. It is on
+when `.env` has `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; without them nothing changes.
+- **Each command that changes the database** (`run`, `refilter`, `dismiss`, `reseed`, `report`, `digest`,
+  `alert-test`; `daemon` around each run) claims the bucket's lock, downloads the newest copy unless this device
+  has it (88 MB compressed, Dec 22), runs on the local file as before, uploads a snapshot (5 s to make, then the
+  upload: about 35 s at 20 Mbps), and releases the lock. It uploads after a crash too. `status`, `alerts` and
+  `liveness` download the newest copy if this device's is older. The snapshot holds the database, `data/lists`
+  and `data/robots`; `data/outbox` and `data/logs` stay on each device. The bucket keeps the newest 14 snapshots
+  (`sync.keep` in settings.yaml).
+- **Safe by construction:** a copy built on an older snapshot can never replace a newer one (the upload is refused
+  and the changes stay on the device); another device's lock stops a command; when an upload fails the lock stays,
+  so no device starts from the older copy, until `internwatch sync push` on the device that has the changes.
+- **Setting up:** on the device that has the database, add the three lines to `.env`, run `internwatch sync check`
+  and then `internwatch sync push --first` (once). On another device: clone, `python -m venv .venv`, `pip install
+  -e .`, Google Chrome, copy `.env` over (never by email); its first command downloads the database. On Windows the
+  commands are `.venv\Scripts\internwatch …`.
+- **Commands:** `sync status` (this device, the bucket, the lock), `sync check` (the key and the bucket's
+  conditional writes), `sync push` (upload what a failed upload left), `sync pull --discard-local` (take the
+  bucket's copy, keeping this one as `internwatch.db.discarded-<time>`), `sync unlock --force` (when the command
+  that took the lock was killed on a device you can't reach; a command killed here is taken over by the next one).
 
 ## Emails
 - **Subject prefixes:**
@@ -301,6 +323,8 @@ Rules for changing things: CLAUDE.md.
 - `alerts` (what is open), `dismiss <numbers>` or `dismiss --kind "<type>"`
 - `add`, `record [keys]`, `coverage`, `refilter [--notify]`, `reseed <keys>`, `status`, `liveness`, `report`,
   `digest`, `alert-test`, `test-filters`, `daemon`
+- `sync status|check|push [--first]|pull --discard-local|unlock --force`: the database's copy in R2 (see
+  "Running on more than one device")
 - Tests (offline, from cassettes in tests/fixtures/cassettes): `.venv/bin/python -m pytest`
 
 ## Internals
@@ -423,10 +447,10 @@ Rules for changing things: CLAUDE.md.
 ## Layout
 - `config/`: settings.yaml, companies.yaml, filters.yaml
 - `src/internwatch/`: cli, runner, filters, locations, health, alerts, liveness, moves, watch, crosscheck, emails, mailer, db,
-  http, detect, report, plus `adapters/` and `checkers/`
+  http, detect, report, sync, plus `adapters/` and `checkers/`
 - `tests/`
 - `tools/prove/`: golden.py (old against new: recorded fixtures, filter verdicts, SimplifyJobs and list matching)
   and morning.py (a live daily run recorded once, replayed through both versions on database copies and compared)
 - `deploy/`
 - `discovery/`: notes, results, samples, build_config.py
-- `data/`: db, outbox, logs, robots cache (gitignored)
+- `data/`: db, outbox, logs, robots cache, kept lists, sync-device.json (this device's name for sync) (gitignored)

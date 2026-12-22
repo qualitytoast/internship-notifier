@@ -460,7 +460,7 @@ def test_a_new_profile_records_this_process_as_its_owner(tmpdir_root):
 def test_the_sweep_removes_only_profiles_whose_owner_no_longer_runs(tmpdir_root):
     mine = browser.new_profile()                                                  # this live process: kept
     dead = owned(tmpdir_root, "dead", ended_process())                            # its owner ended: removed
-    reused = owned(tmpdir_root, "reused", {"pid": os.getpid(), "started": "Mon Jan  1 00:00:00 2001"})  # PID reused
+    reused = owned(tmpdir_root, "reused", {"pid": os.getpid(), "started": "978307200.0"})  # PID reused
     unknown = owned(tmpdir_root, "unknown", None)                                 # no owner on record: kept
     unsure = owned(tmpdir_root, "unsure", {"pid": 12345, "started": None})        # no start time: kept
     other = tmpdir_root / "something-else"
@@ -496,14 +496,22 @@ def test_the_sweep_never_touches_a_chrome_whose_owner_still_runs(tmpdir_root):
             p.wait()
 
 
-def test_when_ps_cannot_say_nothing_is_removed(tmpdir_root, monkeypatch):
+def test_when_the_start_time_cant_be_read_nothing_is_removed(tmpdir_root, monkeypatch):
     dead = owned(tmpdir_root, "dead", ended_process())
 
-    def no_ps(*a, **kw):
-        raise OSError("ps: not found")
-    monkeypatch.setattr(browser.subprocess, "run", no_ps)
+    def denied(pid):
+        raise browser.psutil.AccessDenied(pid)
+    monkeypatch.setattr(browser.psutil, "Process", denied)
     assert browser.sweep_leftovers(tmpdir_root) == []
     assert dead.exists()
+
+
+def test_a_profile_recorded_by_ps_counts_as_running_while_its_pid_does(tmpdir_root):
+    """Owner files written before Dec 22 hold ps's start time, not psutil's."""
+    alive = owned(tmpdir_root, "alive", {"pid": os.getpid(), "started": "Mon Dec 21 08:12:03 2026"})
+    dead = owned(tmpdir_root, "dead", {**ended_process(), "started": "Mon Dec 21 08:12:03 2026"})
+    assert browser.sweep_leftovers(tmpdir_root) == [dead]
+    assert alive.exists() and not dead.exists()
 
 
 def test_citadels_per_fetch_profile_records_its_owner(monkeypatch, tmp_path):

@@ -215,10 +215,10 @@ def add_company(cfg: Config, a) -> int:
             print("not saved")
             return 0
     path = cfg.root / "config" / "companies.yaml"
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     m = re.search(r"^( *)- key:", text, re.M)  # follow the file's own list indentation
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text.rstrip("\n") + "\n" + entry_yaml(comp, m.group(1) if m else ""))
+    tmp.write_text(text.rstrip("\n") + "\n" + entry_yaml(comp, m.group(1) if m else ""), encoding="utf-8")
     try:
         load_companies(tmp)  # the file must still load before it replaces the real one
     except Exception:

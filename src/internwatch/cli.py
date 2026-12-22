@@ -14,6 +14,10 @@
   internwatch coverage            regenerate COVERAGE.md
   internwatch refilter            re-apply config/filters.yaml to every stored job (only ever adds matches)
   internwatch daemon              run forever, every 15 minutes (Docker)
+  internwatch sync status|check|push|pull|unlock   the database's copy in the Cloudflare R2 bucket (sync.py)
+
+With the R2 keys in .env, every command that changes the database takes the bucket's newest copy first and uploads
+it after; a command that only reads it takes the newest copy (see sync.py).
 """
 from __future__ import annotations
 
@@ -27,7 +31,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from . import config as configmod
-from . import emails
+from . import emails, sync
 from .adapters import all_types, get_checker
 from .adapters.base import FetchContext, dedupe
 from .config import Company, Config
@@ -441,13 +445,26 @@ def cmd_daemon(cfg: Config, a) -> int:
     period = a.minutes * 60
     while True:
         try:
-            s = Runner(cfg).run(RunOptions())
+            with sync.session(cfg, "write", "daemon"):  # each run takes the newest copy and uploads its own
+                s = Runner(cfg).run(RunOptions())
             print(s.line(), flush=True)
-        except RunLocked:
+        except (RunLocked, sync.Locked):
             pass
+        except sync.SyncError:
+            log.exception("sync failed")
         except Exception:  # noqa: BLE001 — logged by the runner; keep the loop alive
             log.exception("run failed")
         time.sleep(period - (time.time() % period) + 5)
+
+
+def cmd_sync(cfg: Config, a) -> int:
+    s = sync.Sync.from_config(cfg)
+    if s is None:
+        print("sync is off: .env has no R2 keys (see .env.example), so the database stays on this device only")
+        return 1
+    {"status": s.status, "check": s.check, "push": s.push_first if a.first else s.push,
+     "pull": s.pull_discarding_local, "unlock": s.unlock}[a.action]()
+    return 0
 
 
 # ---------------------------------------------------------------------------------------------
@@ -455,6 +472,7 @@ def cmd_daemon(cfg: Config, a) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="internwatch", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("-v", "--verbose", action="store_true")
+    p.set_defaults(sync=None)  # each command that uses the database says how: "write" or "read" (sync.session)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("run", help="one polling run")
@@ -467,7 +485,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="once-a-morning mode: check every company, retry failures, one morning email")
     r.add_argument("--emails-only", action="store_true",
                    help="don't check any site; just send the emails earlier runs could not deliver")
-    r.set_defaults(fn=cmd_run)
+    r.set_defaults(fn=cmd_run, sync="write")
 
     c = sub.add_parser("check", help="run one checker and print what it finds")
     c.add_argument("company")
@@ -504,15 +522,16 @@ def build_parser() -> argparse.ArgumentParser:
                         ("alert-test", cmd_alert_test, "trigger a real health alert end to end")):
         x = sub.add_parser(name, help=h)
         x.add_argument("--no-send", action="store_true", help="write to data/outbox only")
-        x.set_defaults(fn=fn)
+        x.set_defaults(fn=fn, sync="write")
 
-    sub.add_parser("status", help="what the service has been doing").set_defaults(fn=cmd_status)
-    sub.add_parser("liveness", help="what the dead-board checks are tracking (read-only)").set_defaults(fn=cmd_liveness)
-    sub.add_parser("alerts", help="list the open alerts").set_defaults(fn=cmd_alerts)
+    sub.add_parser("status", help="what the service has been doing").set_defaults(fn=cmd_status, sync="read")
+    sub.add_parser("liveness", help="what the dead-board checks are tracking (read-only)").set_defaults(
+        fn=cmd_liveness, sync="read")
+    sub.add_parser("alerts", help="list the open alerts").set_defaults(fn=cmd_alerts, sync="read")
     di = sub.add_parser("dismiss", help="stop repeating alerts that won't resolve on their own")
     di.add_argument("ids", nargs="*", type=int, help="the alerts' numbers, from the email or `internwatch alerts`")
     di.add_argument("--kind", help='every open alert of this type, e.g. --kind "new job site?"')
-    di.set_defaults(fn=cmd_dismiss)
+    di.set_defaults(fn=cmd_dismiss, sync="write")
 
     t = sub.add_parser("test-filters", help="show how the filters decide a title")
     t.add_argument("title")
@@ -533,15 +552,28 @@ def build_parser() -> argparse.ArgumentParser:
 
     rf = sub.add_parser("refilter", help="re-apply filters.yaml to every stored job (only ever adds matches)")
     rf.add_argument("--notify", action="store_true", help="email open jobs that now match")
-    rf.set_defaults(fn=cmd_refilter)
+    rf.set_defaults(fn=cmd_refilter, sync="write")
 
     rs = sub.add_parser("reseed", help="after changing a company's checker: re-record its postings as a baseline")
     rs.add_argument("company", nargs="+")
-    rs.set_defaults(fn=cmd_reseed)
+    rs.set_defaults(fn=cmd_reseed, sync="write")
 
     d = sub.add_parser("daemon", help="run forever (for Docker)")
     d.add_argument("--minutes", type=int, default=15)
-    d.set_defaults(fn=cmd_daemon)
+    d.set_defaults(fn=cmd_daemon)  # syncs around each of its runs
+
+    sy = sub.add_parser("sync", help="the database's copy in the Cloudflare R2 bucket")
+    sy.set_defaults(fn=cmd_sync)
+    act = sy.add_subparsers(dest="action", required=True)
+    act.add_parser("status", help="what this device and the bucket have, and who holds the lock")
+    act.add_parser("check", help="test the R2 key and the bucket (writes and removes one small test file)")
+    pu = act.add_parser("push", help="upload changes a failed upload left on this device")
+    pu.add_argument("--first", action="store_true", help="make this device's database the bucket's first one")
+    pl = act.add_parser("pull", help="replace this device's copy with the bucket's, keeping the old one as a file")
+    pl.add_argument("--discard-local", action="store_true", required=True,
+                    help="required: this device's changes that were never uploaded are dropped")
+    un = act.add_parser("unlock", help="remove the bucket's lock, when the command that took it was killed")
+    un.add_argument("--force", action="store_true", required=True, help="required: say you mean it")
     return p
 
 
@@ -549,7 +581,12 @@ def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
     cfg = configmod.load()
     setup_logging(cfg, a.verbose)
-    return int(a.fn(cfg, a) or 0)
+    try:
+        with sync.session(cfg, a.sync, a.cmd):
+            return int(a.fn(cfg, a) or 0)
+    except sync.SyncError as e:
+        print(f"sync: {e}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
