@@ -438,3 +438,21 @@ def test_the_device_file_is_never_uploaded(device, bucket, tmp_path):
     assert "internwatch.db" in names and "lists/simplify.txt" in names
     assert not any("sync-device" in n or n.endswith((".lock", "-wal", "-shm")) for n in names)
     assert (tmp_path / "mac" / "data" / "sync-device.json").exists()
+
+
+@pytest.mark.parametrize("args, called", [
+    (["sync", "status"], "status"), (["sync", "check"], "check"), (["sync", "push"], "push"),
+    (["sync", "push", "--first"], "push_first"), (["sync", "pull", "--discard-local"], "pull_discarding_local"),
+    (["sync", "unlock", "--force"], "unlock")])
+def test_every_sync_subcommand_reaches_its_action(monkeypatch, make_cfg, args, called):
+    """Through main and the real parser, as typed (`sync check` once failed: only push has --first)."""
+    cfg = make_cfg([])
+    monkeypatch.setattr(cli.configmod, "load", lambda: cfg)
+    seen = []
+
+    class Fake:
+        def __getattr__(self, name):
+            return lambda: seen.append(name)
+    monkeypatch.setattr(sync.Sync, "from_config", classmethod(lambda cls, cfg: Fake()))
+    assert cli.main(args) == 0
+    assert seen == [called]

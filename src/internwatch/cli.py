@@ -462,8 +462,9 @@ def cmd_sync(cfg: Config, a) -> int:
     if s is None:
         print("sync is off: .env has no R2 keys (see .env.example), so the database stays on this device only")
         return 1
-    {"status": s.status, "check": s.check, "push": s.push_first if a.first else s.push,
-     "pull": s.pull_discarding_local, "unlock": s.unlock}[a.action]()
+    action = {"status": s.status, "check": s.check, "pull": s.pull_discarding_local, "unlock": s.unlock,
+              "push": s.push_first if getattr(a, "first", False) else s.push}[a.action]  # --first: push's only
+    action()
     return 0
 
 
