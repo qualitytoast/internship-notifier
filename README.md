@@ -36,8 +36,8 @@ when `.env` has `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; 
   has it (88 MB compressed, Dec 22), runs on the local file as before, uploads a snapshot (5 s to make, then the
   upload: about 35 s at 20 Mbps), and releases the lock. It uploads after a crash too. `status`, `alerts` and
   `liveness` download the newest copy if this device's is older. The snapshot holds the database, `data/lists`
-  and `data/robots`; `data/outbox` and `data/logs` stay on each device. The bucket keeps the newest 14 snapshots
-  (`sync.keep` in settings.yaml).
+  and `data/robots`; `data/outbox` and `data/logs` stay on each device. The bucket keeps the newest 7 snapshots,
+  one per command that changed the database (`sync.keep` in settings.yaml; free for about 3.5 years at 7).
 - **Safe by construction:** a copy built on an older snapshot can never replace a newer one (the upload is refused
   and the changes stay on the device); another device's lock stops a command; when an upload fails the lock stays,
   so no device starts from the older copy, until `internwatch sync push` on the device that has the changes.
@@ -47,7 +47,9 @@ when `.env` has `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; 
   commands are `.venv\Scripts\internwatch …`.
 - **Commands:** `sync status` (this device, the bucket, the lock), `sync check` (the key and the bucket's
   conditional writes), `sync push` (upload what a failed upload left), `sync pull --discard-local` (take the
-  bucket's copy, keeping this one as `internwatch.db.discarded-<time>`), `sync unlock --force` (when the command
+  bucket's copy, keeping this one as `internwatch.db.discarded-<time>`), `sync pull --snapshot <generation>` (go
+  back to an older snapshot, listed by `sync status`: a copy of it is uploaded as the newest generation, so every
+  device takes it; this device's copy is kept as `internwatch.db.before-snapshot-<time>`), `sync unlock --force` (when the command
   that took the lock was killed on a device you can't reach; a command killed here is taken over by the next one).
 
 ## Emails
@@ -323,7 +325,7 @@ when `.env` has `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; 
 - `alerts` (what is open), `dismiss <numbers>` or `dismiss --kind "<type>"`
 - `add`, `record [keys]`, `coverage`, `refilter [--notify]`, `reseed <keys>`, `status`, `liveness`, `report`,
   `digest`, `alert-test`, `test-filters`, `daemon`
-- `sync status|check|push [--first]|pull --discard-local|unlock --force`: the database's copy in R2 (see
+- `sync status|check|push [--first]|pull --discard-local|pull --snapshot <generation>|unlock --force`: the database's copy in R2 (see
   "Running on more than one device")
 - Tests (offline, from cassettes in tests/fixtures/cassettes): `.venv/bin/python -m pytest`
 

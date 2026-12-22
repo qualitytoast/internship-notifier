@@ -25,6 +25,7 @@ class Bucket:
 
     def __init__(self, honors_conditions: bool = True):
         self.objects: dict[str, tuple[bytes, str]] = {}
+        self.metadata: dict[str, dict] = {}
         self.honors = honors_conditions
         self.fail_uploads = False
         self.bucket = "internwatch-db"
@@ -46,10 +47,14 @@ class Bucket:
     def delete(self, key):
         self.objects.pop(key, None)
 
-    def upload(self, path, key):
+    def upload(self, path, key, sha256):
         if self.fail_uploads:
             raise SyncError("can't reach R2: offline")
         self.objects[key] = (Path(path).read_bytes(), "x")
+        self.metadata[key] = {"sha256": sha256}
+
+    def head(self, key):
+        return {"size": len(self.objects[key][0]), "sha256": self.metadata.get(key, {}).get("sha256")}
 
     def download(self, key, path):
         Path(path).write_bytes(self.objects[key][0])
@@ -443,7 +448,7 @@ def test_the_device_file_is_never_uploaded(device, bucket, tmp_path):
 @pytest.mark.parametrize("args, called", [
     (["sync", "status"], "status"), (["sync", "check"], "check"), (["sync", "push"], "push"),
     (["sync", "push", "--first"], "push_first"), (["sync", "pull", "--discard-local"], "pull_discarding_local"),
-    (["sync", "unlock", "--force"], "unlock")])
+    (["sync", "pull", "--snapshot", "3"], "pull_snapshot"), (["sync", "unlock", "--force"], "unlock")])
 def test_every_sync_subcommand_reaches_its_action(monkeypatch, make_cfg, args, called):
     """Through main and the real parser, as typed (`sync check` once failed: only push has --first)."""
     cfg = make_cfg([])
@@ -452,7 +457,96 @@ def test_every_sync_subcommand_reaches_its_action(monkeypatch, make_cfg, args, c
 
     class Fake:
         def __getattr__(self, name):
-            return lambda: seen.append(name)
+            return lambda *a: seen.append(name)
     monkeypatch.setattr(sync.Sync, "from_config", classmethod(lambda cls, cfg: Fake()))
     assert cli.main(args) == 0
     assert seen == [called]
+
+
+# Going back to an older snapshot -------------------------------------------------------------------------------------
+
+def three_generations(device) -> Sync:
+    mac = mac_with_history(device)                                            # generation 1: role-1
+    for emailed in ("role-1,role-2", "role-1,role-2,role-3"):                 # generations 2 and 3
+        with mac.changing("run"):
+            write(mac, "emailed", emailed)
+    return mac
+
+
+def test_pull_snapshot_makes_an_older_one_the_newest_for_every_device(device, bucket, capsys):
+    mac = three_generations(device)
+    third = latest(bucket)["key"]
+    mac.pull_snapshot(1)
+    meta = latest(bucket)
+    assert meta["generation"] == 4 and meta["parent"] == third and LOCK not in bucket.objects
+    assert read(mac, "emailed") == "role-1" and mac._local() == (True, meta["key"], False)
+    assert "generation 4 is now the newest, a copy of generation 1" in capsys.readouterr().out
+    kept = list(mac.db.parent.glob("internwatch.db.before-snapshot-*"))
+    assert len(kept) == 1
+    with closing(sqlite3.connect(kept[0])) as c:
+        assert c.execute("SELECT value FROM kv WHERE key='emailed'").fetchone()[0] == "role-1,role-2,role-3"
+    win = device("win")
+    with win.changing("run"):                                                 # the other device takes it, and
+        assert read(win, "emailed") == "role-1"                               # its next command doesn't undo it
+    with mac.changing("run"):
+        assert read(mac, "emailed") == "role-1"
+
+
+def test_pull_snapshot_of_a_generation_the_bucket_doesnt_keep_changes_nothing(device, bucket):
+    mac = three_generations(device)
+    before = latest(bucket)
+    with pytest.raises(SyncError, match="no snapshot of generation 9"):
+        mac.pull_snapshot(9)
+    assert latest(bucket) == before and read(mac, "emailed") == "role-1,role-2,role-3"
+    assert LOCK not in bucket.objects and not list(mac.db.parent.glob("internwatch.db.before-snapshot-*"))
+
+
+def test_pull_snapshot_of_the_newest_uploads_nothing(device, bucket):
+    mac = three_generations(device)
+    mac.pull_snapshot(3)
+    assert latest(bucket)["generation"] == 3 and len(bucket.keys(SNAPSHOTS)) == 3 and LOCK not in bucket.objects
+
+
+@pytest.mark.parametrize("with_checksum", [True, False])
+def test_a_damaged_older_snapshot_replaces_nothing(device, bucket, with_checksum):
+    mac = three_generations(device)
+    first = bucket.keys(SNAPSHOTS)[0]
+    data = bucket.objects[first][0]
+    bucket.objects[first] = (data[:len(data) // 2] + bytes(len(data) - len(data) // 2), "x")
+    if not with_checksum:                                                     # uploaded before snapshots carried it
+        del bucket.metadata[first]
+    with pytest.raises(SyncError, match="checksum" if with_checksum else "damaged"):
+        mac.pull_snapshot(1)
+    assert read(mac, "emailed") == "role-1,role-2,role-3" and latest(bucket)["generation"] == 3
+    assert LOCK not in bucket.objects
+
+
+def test_pull_snapshot_whose_upload_fails_keeps_the_lock_until_push(device, bucket):
+    mac = three_generations(device)
+    bucket.fail_uploads = True
+    with pytest.raises(SyncError, match="stays locked to this device"):
+        mac.pull_snapshot(1)
+    assert read(mac, "emailed") == "role-1" and mac._local()[2] and LOCK in bucket.objects
+    bucket.fail_uploads = False
+    mac.push()
+    assert latest(bucket)["generation"] == 4 and LOCK not in bucket.objects
+    win = device("win")
+    win.refresh()
+    assert read(win, "emailed") == "role-1"
+
+
+def test_status_lists_the_snapshots_to_go_back_to(device, capsys):
+    mac = three_generations(device)
+    capsys.readouterr()
+    mac.status()
+    out = capsys.readouterr().out
+    assert "3 snapshots kept (the newest 14)" in out
+    lines = [line.strip() for line in out.splitlines() if line.strip().startswith("generation ")]
+    assert [line.split(",")[0] for line in lines] == ["generation 3", "generation 2", "generation 1"]
+    assert lines[0].endswith("(the newest)") and " UTC" in lines[0]
+
+
+def test_seven_snapshots_are_kept_by_default(make_cfg, monkeypatch):
+    for k, v in zip(sync.ENV, ("acct", "key", "secret")):
+        monkeypatch.setenv(k, v)
+    assert Sync.from_config(make_cfg([])).keep == 7

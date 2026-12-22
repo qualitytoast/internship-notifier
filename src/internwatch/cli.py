@@ -462,6 +462,9 @@ def cmd_sync(cfg: Config, a) -> int:
     if s is None:
         print("sync is off: .env has no R2 keys (see .env.example), so the database stays on this device only")
         return 1
+    if a.action == "pull" and a.snapshot is not None:
+        s.pull_snapshot(a.snapshot)
+        return 0
     action = {"status": s.status, "check": s.check, "pull": s.pull_discarding_local, "unlock": s.unlock,
               "push": s.push_first if getattr(a, "first", False) else s.push}[a.action]  # --first: push's only
     action()
@@ -571,8 +574,12 @@ def build_parser() -> argparse.ArgumentParser:
     pu = act.add_parser("push", help="upload changes a failed upload left on this device")
     pu.add_argument("--first", action="store_true", help="make this device's database the bucket's first one")
     pl = act.add_parser("pull", help="replace this device's copy with the bucket's, keeping the old one as a file")
-    pl.add_argument("--discard-local", action="store_true", required=True,
-                    help="required: this device's changes that were never uploaded are dropped")
+    which = pl.add_mutually_exclusive_group(required=True)
+    which.add_argument("--discard-local", action="store_true",
+                       help="take the bucket's newest copy: this device's changes that were never uploaded are dropped")
+    which.add_argument("--snapshot", type=int, metavar="GENERATION",
+                       help="go back to this older snapshot (`sync status` lists them): it becomes the newest, for "
+                            "every device")
     un = act.add_parser("unlock", help="remove the bucket's lock, when the command that took it was killed")
     un.add_argument("--force", action="store_true", required=True, help="required: say you mean it")
     return p

@@ -475,7 +475,9 @@ http:
 sync:                            # the database's copy in a Cloudflare R2 bucket (sync.py), so more than one device
                                  # can run InternWatch; on only when .env has the three R2_ lines
   bucket: internwatch-db
-  keep: 14                       # snapshots kept in the bucket (about 85 MB each; R2's free plan holds 10 GB)
+  keep: 7                        # snapshots kept in the bucket, one per command that changed the database (88 MB
+                                 # each on Dec 22, growing ~27 MB a month; R2's free plan holds 10 GB: free for
+                                 # about 3.5 years at 7). `sync pull --snapshot <generation>` goes back to one
 
 paths:
   db: data/internwatch.db

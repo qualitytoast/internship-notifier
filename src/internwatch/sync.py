@@ -25,11 +25,14 @@ What keeps it safe
   removed with `internwatch sync unlock --force`.
 - When an upload fails the lock stays, so no other device starts from the older copy; this device's next command
   (or `internwatch sync push`) uploads it.
-- A copy with changes not yet uploaded is never replaced by a download, except by `sync pull --discard-local`, which
-  keeps it as a file next to the database.
+- A copy with changes not yet uploaded is never replaced by a download, except by `sync pull --discard-local` or
+  `--snapshot`, which keep it as a file next to the database.
+- `sync pull --snapshot <generation>` goes back by uploading a copy of that snapshot as the newest generation, so
+  every device takes it (just replacing this device's copy would be undone by its next command's download).
 """
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import logging
@@ -140,9 +143,16 @@ class R2:
         with self._errors():
             self.s3.delete_object(Bucket=self.bucket, Key=key)
 
-    def upload(self, path: Path, key: str) -> None:
+    def upload(self, path: Path, key: str, sha256: str) -> None:
+        with self._errors():  # the checksum travels with the object, for `sync pull --snapshot`
+            self.s3.upload_file(str(path), self.bucket, key, Config=self.transfer,
+                                ExtraArgs={"Metadata": {"sha256": sha256}})
+
+    def head(self, key: str) -> dict:
+        """{"size": bytes, "sha256": the checksum it was uploaded with, or None}."""
         with self._errors():
-            self.s3.upload_file(str(path), self.bucket, key, Config=self.transfer)
+            r = self.s3.head_object(Bucket=self.bucket, Key=key)
+        return {"size": r["ContentLength"], "sha256": r.get("Metadata", {}).get("sha256")}
 
     def download(self, key: str, path: Path) -> None:
         with self._errors():
@@ -157,7 +167,7 @@ class R2:
 # Syncing --------------------------------------------------------------------------------------------------------
 
 class Sync:
-    def __init__(self, cfg: Config, remote, *, keep: int = 14):
+    def __init__(self, cfg: Config, remote, *, keep: int = 7):
         self.db = cfg.settings.path("db")
         self.folders = {"lists": kept_lists(cfg), "robots": cfg.settings.path("robots_cache")}
         self.remote, self.keep = remote, max(1, keep)
@@ -177,7 +187,7 @@ class Sync:
             raise SyncError(f".env is missing {', '.join(missing)}: set all three R2 lines, or none of them to "
                             f"keep the database on this device only")
         bucket = str(cfg.settings.get("sync", "bucket", default="internwatch-db"))
-        return cls(cfg, R2(*vals.values(), bucket), keep=int(cfg.settings.get("sync", "keep", default=14)))
+        return cls(cfg, R2(*vals.values(), bucket), keep=int(cfg.settings.get("sync", "keep", default=7)))
 
     # the two kinds of command ---------------------------------------------------------------------------------
     @contextmanager
@@ -261,15 +271,42 @@ class Sync:
                 latest, _ = self.remote.get_json(LATEST)
                 if latest is None:
                     raise SyncError("the bucket has no database yet: nothing to pull")
-                kept = None
-                if self.db.exists():
-                    kept = self.db.with_name(f"{self.db.name}.discarded-{time.strftime('%Y%m%d-%H%M%S')}")
-                    _checkpoint(self.db)
-                    os.replace(self.db, kept)
-                self._restore(latest)
+                kept = self._restore(latest, set_aside="discarded")
             finally:
                 self._release()
         print(f"this device now has {_describe(latest)}" + (f"; its old copy is {kept}" if kept else ""))
+
+    def pull_snapshot(self, generation: int) -> None:
+        """Go back to an older snapshot. Its contents are uploaded as the newest generation, so every device takes
+        it; this device's copy (with any changes not uploaded) is kept as a file next to the database."""
+        with self._device_lock():
+            self._claim(f"sync pull --snapshot {generation}")
+            try:
+                latest, etag = self.remote.get_json(LATEST)
+                if latest is None:
+                    raise SyncError("the bucket has no database yet: nothing to pull")
+                found = [k for k in self.remote.keys(SNAPSHOTS) if _generation(k) == generation]
+                if len(found) != 1:
+                    raise SyncError(f"the bucket has no snapshot of generation {generation}: `internwatch sync "
+                                    f"status` lists the ones it keeps" if not found else
+                                    f"the bucket has {len(found)} snapshots of generation {generation} "
+                                    f"({', '.join(found)}): remove the wrong one in the Cloudflare dashboard")
+                key = found[0]
+                kept = self._restore({"key": key, **self.remote.head(key)}, set_aside="before-snapshot")
+            except BaseException:
+                self._release_quietly()
+                raise
+            if key == latest["key"]:  # the newest already: nothing to go back to
+                self._release()
+                print(f"this device now has {_describe(latest)}" + (f"; its old copy is {kept}" if kept else ""))
+                return
+            self._latest, self._etag = latest, etag
+            # the copy goes on top of the newest: it is the newest plus one change not uploaded yet (going back), so
+            # if the upload fails `sync push` uploads it like any other change
+            self._set_local(base=latest["key"], pending="1")
+            self._finish(quiet=False)  # an upload that fails keeps the lock: `sync push` finishes it
+        print(f"generation {self._latest['generation']} is now the newest, a copy of generation {generation}; every "
+              f"device takes it with its next command" + (f". This device's old copy is {kept}" if kept else ""))
 
     def unlock(self) -> None:
         held, _ = self.remote.get_json(LOCK)
@@ -315,7 +352,12 @@ class Sync:
                   + (", plus changes not uploaded yet: `internwatch sync push` uploads them" if pending else ""))
         print(f"bucket: {_describe(latest) if latest else 'no database yet'}")
         if latest:
-            print(f"  {len(self.remote.keys(SNAPSHOTS))} snapshots kept (the newest {self.keep})")
+            keys = self.remote.keys(SNAPSHOTS)
+            print(f"  {len(keys)} snapshots kept (the newest {self.keep}); `internwatch sync pull --snapshot "
+                  f"<generation>` goes back to one:")
+            for k in reversed(keys):
+                print(f"    generation {_generation(k)}, uploaded {_uploaded(k)}"
+                      + ("  (the newest)" if k == latest["key"] else ""))
         print(f"lock: {_held(held) if held else 'free'}")
 
     # steps ----------------------------------------------------------------------------------------------------
@@ -435,13 +477,13 @@ class Sync:
         key = f"{SNAPSHOTS}{gen:06d}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}.tar.gz"
         with tempfile.TemporaryDirectory(dir=self.db.parent, prefix=".sync-", ignore_cleanup_errors=True) as work:
             archive = self._pack(Path(work), key)
-            size = archive.stat().st_size
+            size, sha = archive.stat().st_size, _sha256(archive)
             _say(f"Uploading the database ({size / 1e6:.0f} MB)...")
             t = time.monotonic()
-            self.remote.upload(archive, key)
+            self.remote.upload(archive, key, sha)
             meta = {"key": key, "generation": gen, "parent": (self._latest or {}).get("key"),
                     "device": self.device["id"], "name": self.device["name"], "uploaded": iso(),
-                    "sha256": _sha256(archive), "size": size}
+                    "sha256": sha, "size": size}
             try:
                 cond = {"if_match": self._etag} if self._etag else {"if_absent": True}
                 self._etag = self.remote.put_json(LATEST, meta, **cond)
@@ -473,22 +515,36 @@ class Sync:
                     tar.add(folder, name)
         return archive
 
-    def _restore(self, latest: dict) -> None:
-        """Replace this device's database (and kept lists and robots cache) with the snapshot `latest` names."""
+    def _restore(self, snap: dict, set_aside: str | None = None) -> Path | None:
+        """Replace this device's database (and kept lists and robots cache) with the snapshot `snap` names (its
+        key, size, sha256). Nothing here changes until the download is whole and checked. set_aside: keep this
+        device's database as <db>.<set_aside>-<time> instead of dropping it; returns that file."""
+        kept = None
         with tempfile.TemporaryDirectory(dir=self.db.parent, prefix=".sync-", ignore_cleanup_errors=True) as work:
             work = Path(work)
             archive = work / "snapshot.tar.gz"
-            _say(f"Downloading the newest database ({latest.get('size', 0) / 1e6:.0f} MB)...")
-            self.remote.download(latest["key"], archive)
-            if _sha256(archive) != latest.get("sha256"):
-                raise SyncError("the download doesn't match the bucket's checksum: nothing was replaced, try again")
+            _say(f"Downloading generation {_generation(snap['key'])} ({(snap.get('size') or 0) / 1e6:.0f} MB)...")
+            self.remote.download(snap["key"], archive)
+            if snap.get("sha256"):
+                if _sha256(archive) != snap["sha256"]:
+                    raise SyncError("the download doesn't match the bucket's checksum: nothing was replaced, try again")
+            else:  # uploaded before snapshots carried their checksum (Dec 22): gzip's own check, over all of it
+                try:
+                    with gzip.open(archive) as g:
+                        while g.read(1 << 20):
+                            pass
+                except (OSError, EOFError) as e:
+                    raise SyncError(f"the snapshot {snap['key']} is damaged ({e}): nothing was replaced") from e
             out = work / "x"
             with tarfile.open(archive) as tar:
                 tar.extractall(out, filter="data")
             if not (out / DB_NAME).is_file():
-                raise SyncError(f"the snapshot {latest['key']} holds no database: nothing was replaced")
+                raise SyncError(f"the snapshot {snap['key']} holds no database: nothing was replaced")
             if self.db.exists():
                 _checkpoint(self.db)
+                if set_aside:
+                    kept = self.db.with_name(f"{self.db.name}.{set_aside}-{time.strftime('%Y%m%d-%H%M%S')}")
+                    os.replace(self.db, kept)
             for suffix in ("-wal", "-shm"):  # an old WAL file must never meet the new database
                 Path(f"{self.db}{suffix}").unlink(missing_ok=True)
             os.replace(out / DB_NAME, self.db)
@@ -496,7 +552,8 @@ class Sync:
                 if (out / name).is_dir():
                     shutil.rmtree(folder, ignore_errors=True)
                     shutil.move(out / name, folder)
-        log.info("sync: downloaded %s", latest["key"])
+        log.info("sync: downloaded %s", snap["key"])
+        return kept
 
     def _prune(self) -> None:
         try:
@@ -568,6 +625,20 @@ def _sha256(path: Path) -> str:
         while chunk := f.read(1 << 20):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _generation(key: str) -> int | None:
+    """A snapshot's generation, from its key (snapshots/<generation>-<time>-<random>.tar.gz)."""
+    try:
+        return int(key.removeprefix(SNAPSHOTS).split("-")[0])
+    except ValueError:
+        return None
+
+
+def _uploaded(key: str) -> str:
+    """When a snapshot was uploaded, from its key: "2026-12-22 23:10 UTC"."""
+    t = key.removeprefix(SNAPSHOTS).split("-")[1] if key.count("-") >= 2 else ""
+    return f"{t[:4]}-{t[4:6]}-{t[6:8]} {t[9:11]}:{t[11:13]} UTC" if len(t) == 16 else "at an unknown time"
 
 
 def _describe(latest: dict | None) -> str:
