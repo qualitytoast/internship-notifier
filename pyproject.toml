@@ -19,6 +19,7 @@ dependencies = [
     "boto3>=1.36",       # the database's copy in Cloudflare R2 (sync.py)
     "filelock>=3.16",    # the run and sync locks, on macOS, Linux and Windows
     "psutil>=6.0",       # which processes run, for Chrome cleanup and the sync lock, on macOS, Linux and Windows
+    "tzdata>=2024.1; sys_platform == 'win32'",  # Windows has no time zone database for zoneinfo
 ]
 
 [project.optional-dependencies]
